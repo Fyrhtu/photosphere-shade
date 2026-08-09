@@ -1,0 +1,98 @@
+# Photosphere Shade
+
+**Status:** early prep / outline only — no runtime code yet.
+
+Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
+
+**Primary cover type (v1):** **venetian / tilting blinds** — tilt is the main control axis; drop/position is secondary. Roller/shade-only profiles are deferred.
+
+## What this is (and is not)
+
+| Term people say | What we are building |
+|-----------------|----------------------|
+| “HA add-on” (casual) | **HACS custom integration** (+ optional Lovelace/panel UI later) |
+| Supervisor **Add-on** (Docker on HA OS) | **Not planned** for v1 — no separate container required |
+
+HACS installs this under `custom_components/photosphere_shade/`. Distribution: GitHub repo → HACS custom repository (Integration type) → later default/HACS store if desired.
+
+## Problem
+
+Sun position alone is not enough: trees, buildings, eaves, and terrain block or open lines of sight to the sun. Generic “tilt with elevation” automations ignore the **actual skyline** outside a window. Photospheres capture that skyline; with cardinal/horizon calibration and home GPS, we can ask:
+
+> At this time, is the sun in an open sky sector for *this* viewpoint, and at what angle relative to the facade / blinds?
+
+Then set cover **tilt** (and optionally position) under modes: **closed / open / auto / manual**. Venetian strategy: tilt slats to cut the beam while staying as open as possible for view and ambient light.
+
+## High-level product shape
+
+```text
+Photosphere image(s)
+        +
+Cardinal + horizon marks (calibration)
+        +
+HA location (lat/lon) or per-site GPS
+        │
+        ▼
+┌───────────────────┐     ┌────────────────────┐
+│ Solar position    │────▶│ Sky sector / glare │
+│ (az, el) @ time   │     │ hit-test on sphere │
+└───────────────────┘     └─────────┬──────────┘
+                                    │
+                                    ▼
+                          Venetian strategy
+                          (primary: tilt; secondary: position)
+                                    │
+                                    ▼
+                          Existing cover.* entities
+                          + mode: closed|open|auto|manual
+```
+
+## Differentiator vs existing projects
+
+Projects like [Adaptive Cover](https://github.com/basbruss/adaptive-cover) and sun-based blueprints optimize **blind geometry vs pure solar angles**. Photosphere Shade aims to add **site-specific occlusion** from real imagery (skyline / nearby structures), not only abstract facade math.
+
+These approaches can complement each other later (photosphere “is sun visible?” × adaptive tilt math).
+
+## Repo layout (intended)
+
+```text
+photosphere-shade/
+├── README.md                 # this file
+├── hacs.json                 # HACS metadata (stub)
+├── LICENSE
+├── .gitignore
+├── docs/
+│   ├── VISION.md             # goals, users, non-goals
+│   ├── ARCHITECTURE.md       # components, data model, control loop
+│   └── ROADMAP.md            # phased build plan
+├── custom_components/
+│   └── photosphere_shade/    # HA integration domain (empty for now)
+└── www/                      # future frontend assets / panel / card
+```
+
+## Docs to read next
+
+1. [docs/VISION.md](docs/VISION.md) — product intent  
+2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
+3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
+
+## Explicit non-work for this prep pass
+
+- No solar math implementation  
+- No config flow, entities, or services  
+- No image upload/annotation UI  
+- No GitHub remote / HACS publish yet (local outline only)  
+
+## Working name / domain
+
+| Item | Value |
+|------|--------|
+| Project folder | `photosphere-shade` |
+| HA domain | `photosphere_shade` |
+| Friendly name | Photosphere Shade |
+
+Names can change before first public release.
+
+## License
+
+MIT (see [LICENSE](LICENSE)) — typical for HA community integrations; revisit if needed before publish.

@@ -1,0 +1,104 @@
+# Roadmap
+
+Phased so early value does not wait on a full photosphere editor.
+
+## Phase 0 — Prep (current)
+
+- [x] Project folder under `~/grok/photosphere-shade`  
+- [x] Vision / architecture / roadmap docs  
+- [x] HACS-oriented empty layout + stubs  
+- [x] **Venetian / tilt-first** as primary cover strategy for v1  
+- [x] Repo name: `photosphere-shade`  
+- [x] Private git + GitHub remote  
+
+**Exit:** docs agreed enough to scaffold real integration files.
+
+## Phase 1 — HA skeleton (still thin)
+
+- [ ] `manifest.json`, `const.py`, empty `config_flow`  
+- [ ] Installable locally by copying to HA `custom_components/`  
+- [ ] `hacs.json` finalized  
+- [ ] Versioning scheme (`0.0.x` pre-release)  
+
+**Exit:** HA shows “Photosphere Shade” as a (minimal) integration.
+
+## Phase 2 — Solar sensors only
+
+- [ ] Use HA home lat/lon (or config entry lat/lon)  
+- [ ] Coordinator computes solar azimuth & elevation  
+- [ ] Sensors + basic diagnostics  
+- [ ] Unit tests with fixed timestamps  
+
+**Exit:** dashboard shows live sun angles without any images.
+
+## Phase 3 — Viewpoint model + numeric calibration
+
+- [ ] Config entry: viewpoint name, facade azimuth, horizon elevation, north offset  
+- [ ] Optional occlusion as list of azimuth ranges (“building from 120°–160°”)  
+- [ ] Sensors: incidence angle, sun_in_open_sky, glare_risk  
+- [ ] No image UI yet — numbers only  
+
+**Exit:** believable glare boolean for a real window using hand-entered geometry.
+
+## Phase 4 — Venetian cover control + modes
+
+- [ ] Link `cover` entities that support **tilt**  
+- [ ] Config: tilt invert, closed/open tilt endpoints, optional fixed position while auto  
+- [ ] `select` mode: closed / open / auto / manual  
+- [ ] **Venetian planner** with hysteresis → primarily `set_cover_tilt_position`  
+- [ ] Sensors: recommended_tilt (primary), recommended_position (secondary)  
+
+**Exit:** one real venetian blind tracks auto tilt strategy without thrashing.
+
+## Phase 5 — Photosphere assets
+
+- [ ] Upload / store equirectangular image per viewpoint  
+- [ ] Persist path in config entry / storage  
+- [ ] Map sun to image coordinates; optional debug image entity  
+
+**Exit:** sun position projectable onto stored sphere server-side.
+
+## Phase 6 — Annotation UI
+
+- [ ] Frontend: view photosphere, mark north + horizon  
+- [ ] Optional paint open-sky / occlusion mask  
+- [ ] Write calibration back to integration  
+- [ ] Time scrubber: “show sun at 15:00”  
+
+**Exit:** user can calibrate without hand-editing degrees (primary UX goal).
+
+## Phase 7 — Polish & multi-viewpoint
+
+- [ ] Multiple viewpoints / rooms  
+- [ ] Optional slat geometry refinements for venetian cut-off  
+- [ ] Secondary strategy profile: roller / position-only (after venetian is solid)  
+- [ ] Weather entity soft-factor (cloud cover)  
+- [ ] Options: quiet hours, occupancy gate  
+- [ ] README install for HACS custom repo  
+- [ ] Release tagging for HACS  
+
+**Exit:** comfortable daily driver for the author’s house (venetian-first).
+
+## Phase 8 — Community / HACS store (optional)
+
+- [ ] Screenshots, GIF of annotation  
+- [ ] Default repository submission if desired  
+- [ ] Issue templates, changelog  
+
+## Suggested first coding spike (when leaving prep)
+
+Smallest vertical slice:
+
+1. Config entry with lat/lon defaults from HA.  
+2. Two sensors: solar az, solar el.  
+3. One binary sensor: elevation > 0.  
+
+That proves packaging before any sphere math. Next thin slice after sensors: **recommended tilt** from elevation/incidence (even before photosphere), then wire one real venetian cover.
+
+## Explicitly deferred ideas
+
+- HVAC coupling  
+- ML sky extraction  
+- Phone companion for capture guidance  
+- Automatic multi-sphere stitching  
+- Supervisor add-on packaging  
