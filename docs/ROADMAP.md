@@ -15,10 +15,10 @@ Phased so early value does not wait on a full photosphere editor.
 
 ## Phase 1 — HA skeleton (still thin)
 
-- [ ] `manifest.json`, `const.py`, empty `config_flow`  
-- [ ] Installable locally by copying to HA `custom_components/`  
-- [ ] `hacs.json` finalized  
-- [ ] Versioning scheme (`0.0.x` pre-release)  
+- [x] `manifest.json`, `const.py`, config_flow (name only)  
+- [x] Installable locally by copying to HA `custom_components/`  
+- [x] `hacs.json` stub + version `0.0.1`  
+- [x] Versioning scheme (`0.0.x` pre-release)  
 
 **Exit:** HA shows “Photosphere Shade” as a (minimal) integration.
 

@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Photosphere Shade",
+        "description": "Create a Photosphere Shade site. Solar sensors, photosphere calibration, and venetian blind control come in later releases.",
+        "data": {
+          "name": "Name"
+        },
+        "data_description": {
+          "name": "Display name for this site or home (e.g. Home)."
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a non-empty name."
+    },
+    "abort": {
+      "already_configured": "A Photosphere Shade entry with this name already exists."
+    }
+  }
+}

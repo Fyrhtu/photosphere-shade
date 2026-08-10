@@ -2,6 +2,14 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-09 — Phase 1 skeleton
+
+### D9: Version 0.0.1, config entry by name only
+
+**Decision:** First code release is a loadable integration with a single-step config flow (display name). No platforms until Phase 2.
+
+**Why:** Proves HACS/layout and config entry lifecycle with minimal surface area before solar math.
+
 ## 2026-08-09 — Venetian priority + private repo
 
 ### D7: Venetian / tilt-first for v1

@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** early prep / outline only — no runtime code yet.
+**Status:** Phase 1 skeleton (`0.0.1`) — installable config entry, no sensors/covers yet.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 

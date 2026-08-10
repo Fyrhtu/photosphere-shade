@@ -1,0 +1,12 @@
+{
+  "domain": "photosphere_shade",
+  "name": "Photosphere Shade",
+  "codeowners": ["@Fyrhtu"],
+  "config_flow": true,
+  "documentation": "https://github.com/Fyrhtu/photosphere-shade",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Fyrhtu/photosphere-shade/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}
