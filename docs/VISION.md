@@ -2,20 +2,26 @@
 
 ## One-liner
 
-Turn real outdoor photospheres + GPS into **glare-aware blind control** in Home Assistant.
+Drive blinds from **this window’s real skyline** (ridge, trees, neighbor), not from a flat-earth sunrise table.
+
+## Product
+
+**Free** Home Assistant custom integration, MIT, distributed via **HACS** (custom repo first, store later). No account, no cloud, no paid tier. Images stay on the HA box.
+
+The author’s east-bench Ogden house (Wasatch delays sunrise until mid-morning) is the **reference install**, not a one-off. Anyone whose local sunrise is not astronomical — mountains, trees, a three-story next door — is the same user.
 
 ## Primary user
 
-Homeowner (or tinkerer) with:
+Homeowner with:
 
 - Home Assistant + HACS  
-- Motorized **venetian / tilting** blinds already exposed as `cover.*` with **tilt** support (position optional)  
-- Ability to capture Google Camera (or similar) **Photosphere / 360°** images from near each important window or outdoor viewpoint  
-- Desire for daylight + view, not “always closed when sun is up”
+- Motorized **venetian / tilting** blinds as `cover.*` (tilt required; position optional)  
+- A phone camera (360 photosphere *nice*, not required)  
+- Desire for daylight + view, not “closed whenever the almanac says the sun is up”
 
 ## Jobs to be done
 
-1. **Calibrate place** — load one or more photospheres for a location/viewpoint; mark north (or other cardinals) and horizon (and later window FOV / facade normal if needed).  
+1. **Calibrate place** — one of: type a ridgeline (`az:el`), drop a 360 photosphere, or shoot a few window photos (cardinals / toward the obstruction) and mark the skyline. All three write the **same** horizon curve + facade.  
 2. **Know the sun relative to reality** — given lat/lon/time, compute sun az/el and map it onto the calibrated sphere; decide if the sun is in open sky for that viewpoint.  
 3. **Act on covers** — in **auto**, **tilt** linked venetian blinds to block direct incidence while maximizing view and ambient daylight; use position only when needed; honor **closed / open / manual** overrides.  
 4. **Trust the system** — sensors and diagnostics so the user can see *why* blinds moved (sun in sector, below horizon, mode override, etc.).
@@ -26,7 +32,8 @@ Homeowner (or tinkerer) with:
 - Integration exposes clear sensors: sun az/el, “sun in open sky for viewpoint”, suggested cover target.  
 - In **auto**, at least one linked **venetian** cover receives sensible **tilt** updates (and optional position) on a schedule or sun-change trigger.  
 - Modes **closed / open / auto / manual** behave predictably and survive HA restarts.  
-- Installable via HACS as a custom repository.
+- Installable via HACS as a custom repository.  
+- A non-photosphere user (phone snapshots or typed ridge) can get a believable “sun is actually up for *this* window.”
 
 ## Non-goals (for early versions)
 
@@ -37,8 +44,9 @@ Homeowner (or tinkerer) with:
 | Cloud / weather ML from the photosphere image | Photosphere is geometry/skyline, not live weather; optional weather *sensors* later |
 | Full multi-room 3D BIM of the house | Viewpoints + simple facade orientation first |
 | Supervisor Docker add-on as the core product | Integration is the right HA surface for entities + UI hooks |
-| Automatic photosphere capture from HA | User provides images offline (phone) |
-| Guaranteed Google Photosphere format support only | Target equirectangular 360°; Google Camera is the primary capture path |
+| Automatic photosphere capture from HA | User provides images from a phone |
+| 360-only calibration | Photosphere is one path; DIY shots + numeric curve are first-class |
+| Paid / cloud / accounts | HACS + MIT; local files |
 
 ## Product pillars
 

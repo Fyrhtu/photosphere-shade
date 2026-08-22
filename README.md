@@ -2,7 +2,7 @@
 
 **Status:** Phase 5 (`0.0.6`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Annotation UI is still Phase 6.
 
-Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
+Free HACS integration: blinds follow **this window’s real skyline** (ridge, trees, neighbor), not a flat-earth sunrise. Optional 360 photosphere or typed/DIY photos; MIT; images stay on the HA box.
 
 **Primary cover type (v1):** **venetian / tilting blinds** — tilt is the main control axis; drop/position is secondary. Roller/shade-only profiles are deferred.
 
@@ -17,7 +17,7 @@ HACS installs this under `custom_components/photosphere_shade/`. Distribution: G
 
 ## Problem
 
-Sun position alone is not enough: trees, buildings, eaves, and terrain block or open lines of sight to the sun. Generic “tilt with elevation” automations ignore the **actual skyline** outside a window. Photospheres capture that skyline; with cardinal/horizon calibration and home GPS, we can ask:
+Sun position alone is not enough: trees, buildings, eaves, and terrain block or open lines of sight to the sun. Generic “tilt with elevation” automations ignore the **actual skyline** outside a window. A photosphere, a few phone shots, or typed ridge samples all feed the same curve. With that and home GPS, we can ask:
 
 > At this time, is the sun in an open sky sector for *this* viewpoint, and at what angle relative to the facade / blinds?
 

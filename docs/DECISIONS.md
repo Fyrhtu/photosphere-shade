@@ -2,6 +2,20 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Product: free HACS for “my skyline”
+
+### D18: Mass product, three capture paths, one engine
+
+**Decision:** Ship as a **free HACS integration** (MIT). Geometry is always: facade + **horizon curve** + optional occlusion. Capture methods:
+
+1. Typed `az:el` samples (power users; unblocks east-bench today)  
+2. Equirectangular photosphere (best heading/pitch)  
+3. DIY pack: several phone photos from the window (cardinals or just “toward the ridge”), later traced in UI  
+
+(3) is how most people will calibrate. (2) is not required. Do not grow a second sun model for DIY shots.
+
+**Why:** The mass bug is “HA sun says up, my room is still dark / still glary.” Mountains, trees, and neighbors are the same bug. Author’s Wasatch bench is the acceptance test.
+
 ## 2026-08-21 — Skyline / DIY capture
 
 ### D17: Horizon is a curve vs azimuth, not one number
