@@ -11,17 +11,32 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, NAME, UPDATE_INTERVAL
+from .const import (
+    CONF_FACADE_AZIMUTH,
+    CONF_HORIZON_ELEVATION,
+    CONF_NORTH_OFFSET,
+    CONF_OCCLUSION_RANGES,
+    DEFAULT_FACADE_AZIMUTH,
+    DEFAULT_HORIZON_ELEVATION,
+    DEFAULT_NORTH_OFFSET,
+    DEFAULT_OCCLUSION_RANGES,
+    DOMAIN,
+    NAME,
+    UPDATE_INTERVAL,
+)
 from .solar import SolarPosition, solar_position
+from .viewpoint import ViewpointAssessment, ViewpointConfig, assess_viewpoint, viewpoint_from_mapping
 
 _LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class ShadeSnapshot:
-    """Latest solar calculation for the HA home location."""
+    """Latest solar + viewpoint calculation for the HA home location."""
 
     solar: SolarPosition
+    viewpoint: ViewpointAssessment
+    viewpoint_config: ViewpointConfig
     latitude: float
     longitude: float
     elevation_m: float
@@ -47,18 +62,31 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
         when = dt_util.utcnow()
         try:
             solar = solar_position(lat, lon, when, elevation_m)
+            merged = {
+                CONF_FACADE_AZIMUTH: DEFAULT_FACADE_AZIMUTH,
+                CONF_HORIZON_ELEVATION: DEFAULT_HORIZON_ELEVATION,
+                CONF_NORTH_OFFSET: DEFAULT_NORTH_OFFSET,
+                CONF_OCCLUSION_RANGES: DEFAULT_OCCLUSION_RANGES,
+                **dict(self.entry.data),
+                **dict(self.entry.options),
+            }
+            vcfg = viewpoint_from_mapping(merged)
+            view = assess_viewpoint(solar.azimuth, solar.elevation, vcfg)
         except ValueError as err:
-            raise UpdateFailed(f"Solar calculation failed: {err}") from err
+            raise UpdateFailed(f"Solar/viewpoint calculation failed: {err}") from err
         _LOGGER.debug(
-            "%s az=%.2f el=%.2f (lat=%.4f lon=%.4f)",
+            "%s az=%.2f el=%.2f inc=%.1f open=%s glare=%s",
             DOMAIN,
             solar.azimuth,
             solar.elevation,
-            lat,
-            lon,
+            view.incidence,
+            view.sun_in_open_sky,
+            view.glare_risk,
         )
         return ShadeSnapshot(
             solar=solar,
+            viewpoint=view,
+            viewpoint_config=vcfg,
             latitude=lat,
             longitude=lon,
             elevation_m=elevation_m,

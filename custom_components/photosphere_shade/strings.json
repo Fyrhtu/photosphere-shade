@@ -3,20 +3,60 @@
     "step": {
       "user": {
         "title": "Photosphere Shade",
-        "description": "Create a Photosphere Shade site. Solar azimuth, elevation, and sun-above-horizon sensors use the Home Assistant home location. Photosphere calibration and venetian control come later.",
+        "description": "Name this viewpoint. Solar position uses the Home Assistant home location.",
         "data": {
           "name": "Name"
         },
         "data_description": {
-          "name": "Display name for this site or home (e.g. Home)."
+          "name": "Display name (e.g. Kitchen south window)."
+        }
+      },
+      "viewpoint": {
+        "title": "Numeric calibration",
+        "description": "No photosphere yet — hand-entered geometry. 0° is north, 90° east, 180° south, 270° west.",
+        "data": {
+          "facade_azimuth": "Facade azimuth",
+          "horizon_elevation": "Horizon elevation",
+          "north_offset": "North offset",
+          "occlusion_ranges": "Occlusion ranges"
+        },
+        "data_description": {
+          "facade_azimuth": "Compass direction the window faces (outward). South-facing glass is 180.",
+          "horizon_elevation": "Local skyline height in degrees (0 = geometric horizon; raise this for mountains).",
+          "north_offset": "Added to true solar azimuth for a sloppy compass or future photosphere frame. Use 0 if facade was measured on true north.",
+          "occlusion_ranges": "Optional blocked azimuth spans, e.g. 120-160, 350-20 (neighbor, eave, building)."
         }
       }
     },
     "error": {
-      "invalid_name": "Enter a non-empty name."
+      "invalid_name": "Enter a non-empty name.",
+      "invalid_occlusion": "Use comma-separated ranges like 120-160 or 350-20."
     },
     "abort": {
       "already_configured": "A Photosphere Shade entry with this name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Numeric calibration",
+        "description": "Update facade, horizon, north offset, and occlusion. 0° is north.",
+        "data": {
+          "facade_azimuth": "Facade azimuth",
+          "horizon_elevation": "Horizon elevation",
+          "north_offset": "North offset",
+          "occlusion_ranges": "Occlusion ranges"
+        },
+        "data_description": {
+          "facade_azimuth": "Compass direction the window faces (outward). South-facing glass is 180.",
+          "horizon_elevation": "Local skyline height in degrees (0 = geometric horizon).",
+          "north_offset": "Added to true solar azimuth. Use 0 if facade was measured on true north.",
+          "occlusion_ranges": "Optional blocked azimuth spans, e.g. 120-160, 350-20."
+        }
+      }
+    },
+    "error": {
+      "invalid_occlusion": "Use comma-separated ranges like 120-160 or 350-20."
     }
   },
   "entity": {
@@ -26,11 +66,20 @@
       },
       "solar_elevation": {
         "name": "Solar elevation"
+      },
+      "incidence_angle": {
+        "name": "Incidence angle"
       }
     },
     "binary_sensor": {
       "sun_above_horizon": {
         "name": "Sun above horizon"
+      },
+      "sun_in_open_sky": {
+        "name": "Sun in open sky"
+      },
+      "glare_risk": {
+        "name": "Glare risk"
       }
     }
   }

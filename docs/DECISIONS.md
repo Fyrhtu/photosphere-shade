@@ -2,6 +2,20 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Phase 3 numeric viewpoint
+
+### D12: Vertical-window incidence, 0° = sun dead-on the glass
+
+**Decision:** Incidence is the angle between the sun vector and the outward *horizontal* facade normal. Facade azimuth is the compass direction the window faces (180 = south-facing).
+
+**Why:** Matches “is the beam punching into this aperture?” for venetian tilt later. Sun behind the house is incidence > 90° (open sky can still be true; glare is not).
+
+### D13: Glare is open-sky + in front + not grazing
+
+**Decision:** `glare_risk` is on when the sun is in open sky, in front of the facade (incidence < 90°), elevation 2–75°, and incidence ≤ 70°. Occlusion ranges and local horizon elevation can force it off. No photosphere.
+
+**Why:** Hand-entered geometry is enough to drive a real window before image calibration exists.
+
 ## 2026-08-16 — Phase 2 solar sensors
 
 ### D10: NOAA solar math, no extra Python deps

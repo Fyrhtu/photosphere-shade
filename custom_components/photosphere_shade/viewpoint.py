@@ -1,0 +1,160 @@
+"""Numeric viewpoint geometry: facade incidence, occlusion, glare.
+
+No images. Sun azimuth/elevation are true-north NOAA values from solar.py.
+
+Convention
+----------
+- Compass degrees, clockwise from north: 0=N, 90=E, 180=S, 270=W.
+- ``facade_azimuth`` is the direction the *window faces* (outward normal).
+  A south-facing window is 180.
+- ``north_offset`` is added to true solar azimuth to get the site frame
+  (photosphere / sloppy compass). 0 if the facade was measured on true north.
+- Incidence is the angle between the sun vector and that outward normal on a
+  *vertical* wall. **0° = sun on the horizon, dead-on to the glass.**
+  90° = sun in the plane of the wall. >90° = sun behind the house.
+
+Glare (Phase 3, numeric):
+  open sky (above geometric + local horizon, not in an occlusion range)
+  AND sun in front of the facade (incidence < 90°)
+  AND elevation in a direct-beam band
+  AND incidence not too grazing.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import acos, cos, degrees, radians
+
+# Direct sun through a vertical window is usefully "glary" in this band.
+GLARE_MIN_ELEVATION = 2.0
+GLARE_MAX_ELEVATION = 75.0
+GLARE_MAX_INCIDENCE = 70.0
+
+DEFAULT_FACADE_AZIMUTH = 180.0
+DEFAULT_HORIZON_ELEVATION = 0.0
+DEFAULT_NORTH_OFFSET = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class AzimuthRange:
+    """Inclusive compass span. Wraps if start > end (e.g. 350–20)."""
+
+    start: float
+    end: float
+
+    def contains(self, azimuth: float) -> bool:
+        az = azimuth % 360.0
+        start = self.start % 360.0
+        end = self.end % 360.0
+        if start <= end:
+            return start <= az <= end
+        return az >= start or az <= end
+
+
+@dataclass(frozen=True, slots=True)
+class ViewpointConfig:
+    facade_azimuth: float
+    horizon_elevation: float
+    north_offset: float
+    occlusion: tuple[AzimuthRange, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ViewpointAssessment:
+    site_azimuth: float
+    incidence: float
+    in_front: bool
+    occluded: bool
+    above_local_horizon: bool
+    sun_in_open_sky: bool
+    glare_risk: bool
+
+
+def parse_occlusion_ranges(text: str) -> tuple[AzimuthRange, ...]:
+    """Parse ``'120-160, 350-20'`` into ranges. Empty string → no occlusion."""
+    raw = (text or "").strip()
+    if not raw:
+        return ()
+    out: list[AzimuthRange] = []
+    for part in raw.split(","):
+        chunk = part.strip()
+        if not chunk:
+            continue
+        if chunk.count("-") != 1:
+            raise ValueError(f"occlusion range must look like 120-160, got {chunk!r}")
+        a, b = chunk.split("-")
+        try:
+            start = float(a.strip())
+            end = float(b.strip())
+        except ValueError as err:
+            raise ValueError(f"occlusion range must be numbers, got {chunk!r}") from err
+        if not 0.0 <= start <= 360.0 or not 0.0 <= end <= 360.0:
+            raise ValueError(f"occlusion azimuths must be 0–360, got {chunk!r}")
+        out.append(AzimuthRange(start=start, end=end))
+    return tuple(out)
+
+
+def format_occlusion_ranges(ranges: tuple[AzimuthRange, ...]) -> str:
+    return ", ".join(f"{r.start:g}-{r.end:g}" for r in ranges)
+
+
+def incidence_angle_deg(
+    sun_azimuth: float,
+    sun_elevation: float,
+    facade_azimuth: float,
+) -> float:
+    """Angle between sun vector and outward normal of a vertical facade."""
+    el = radians(sun_elevation)
+    daz = radians(sun_azimuth - facade_azimuth)
+    dot = cos(el) * cos(daz)
+    dot = max(-1.0, min(1.0, dot))
+    return degrees(acos(dot))
+
+
+def assess_viewpoint(
+    true_azimuth: float,
+    elevation: float,
+    config: ViewpointConfig,
+) -> ViewpointAssessment:
+    """Map true-north sun az/el onto one numeric viewpoint."""
+    site_az = (true_azimuth + config.north_offset) % 360.0
+    incidence = incidence_angle_deg(site_az, elevation, config.facade_azimuth)
+    in_front = incidence < 90.0
+    occluded = any(span.contains(site_az) for span in config.occlusion)
+    above_local = elevation > config.horizon_elevation
+    above_horizon = elevation > 0.0
+    open_sky = above_horizon and above_local and not occluded
+    glare = (
+        open_sky
+        and in_front
+        and GLARE_MIN_ELEVATION <= elevation <= GLARE_MAX_ELEVATION
+        and incidence <= GLARE_MAX_INCIDENCE
+    )
+    return ViewpointAssessment(
+        site_azimuth=site_az,
+        incidence=incidence,
+        in_front=in_front,
+        occluded=occluded,
+        above_local_horizon=above_local,
+        sun_in_open_sky=open_sky,
+        glare_risk=glare,
+    )
+
+
+def viewpoint_from_mapping(data: dict) -> ViewpointConfig:
+    """Build a config from HA entry data/options (missing keys → defaults)."""
+    occ_raw = data.get("occlusion_ranges", "")
+    if isinstance(occ_raw, (list, tuple)):
+        occlusion = tuple(
+            AzimuthRange(float(a), float(b)) for a, b in occ_raw  # type: ignore[misc]
+        )
+    else:
+        occlusion = parse_occlusion_ranges(str(occ_raw or ""))
+    return ViewpointConfig(
+        facade_azimuth=float(data.get("facade_azimuth", DEFAULT_FACADE_AZIMUTH)),
+        horizon_elevation=float(
+            data.get("horizon_elevation", DEFAULT_HORIZON_ELEVATION)
+        ),
+        north_offset=float(data.get("north_offset", DEFAULT_NORTH_OFFSET)),
+        occlusion=occlusion,
+    )

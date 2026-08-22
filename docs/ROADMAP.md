@@ -22,7 +22,7 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** HA shows “Photosphere Shade” as a (minimal) integration.
 
-## Phase 2 — Solar sensors only (current)
+## Phase 2 — Solar sensors only
 
 - [x] Use HA home lat/lon  
 - [x] Coordinator computes solar azimuth & elevation (NOAA, 1 min)  
@@ -31,12 +31,13 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** dashboard shows live sun angles without any images.
 
-## Phase 3 — Viewpoint model + numeric calibration
+## Phase 3 — Viewpoint model + numeric calibration (current)
 
-- [ ] Config entry: viewpoint name, facade azimuth, horizon elevation, north offset  
-- [ ] Optional occlusion as list of azimuth ranges (“building from 120°–160°”)  
-- [ ] Sensors: incidence angle, sun_in_open_sky, glare_risk  
-- [ ] No image UI yet — numbers only  
+- [x] Config entry: viewpoint name, facade azimuth, horizon elevation, north offset  
+- [x] Optional occlusion as list of azimuth ranges (`120-160, 350-20`)  
+- [x] Sensors: incidence angle, sun_in_open_sky, glare_risk  
+- [x] No image UI yet — numbers only  
+- [x] Options flow + migrate 0.0.2 entries  
 
 **Exit:** believable glare boolean for a real window using hand-entered geometry.
 

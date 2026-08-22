@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, UPDATE_INTERVAL, VERSION
 from .coordinator import PhotosphereShadeCoordinator
+from .viewpoint import format_occlusion_ranges
 
 
 async def async_get_config_entry_diagnostics(
@@ -24,6 +25,7 @@ async def async_get_config_entry_diagnostics(
         "entry": {
             "title": entry.title,
             "data": dict(entry.data),
+            "options": dict(entry.options),
         },
         "home": {
             "latitude": hass.config.latitude,
@@ -42,6 +44,15 @@ async def async_get_config_entry_diagnostics(
                 "elevation_m": snap.elevation_m,
                 "calculated_at": snap.calculated_at.isoformat(),
                 "solar": asdict(snap.solar),
+                "viewpoint": asdict(snap.viewpoint),
+                "calibration": {
+                    "facade_azimuth": snap.viewpoint_config.facade_azimuth,
+                    "horizon_elevation": snap.viewpoint_config.horizon_elevation,
+                    "north_offset": snap.viewpoint_config.north_offset,
+                    "occlusion_ranges": format_occlusion_ranges(
+                        snap.viewpoint_config.occlusion
+                    ),
+                },
             }
             if snap
             else None

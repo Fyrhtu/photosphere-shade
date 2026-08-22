@@ -57,6 +57,15 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
         suggested_display_precision=1,
         value_fn=lambda snap: round(snap.solar.elevation, 2),
     ),
+    PhotosphereShadeSensorEntityDescription(
+        key="incidence_angle",
+        translation_key="incidence_angle",
+        icon="mdi:angle-acute",
+        native_unit_of_measurement=UnitOfAngle.DEGREES,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda snap: round(snap.viewpoint.incidence, 2),
+    ),
 )
 
 
@@ -106,4 +115,7 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
             ATTR_HOUR_ANGLE: round(snap.solar.hour_angle, 3),
             ATTR_ELEVATION_TRUE: round(snap.solar.elevation_true, 2),
             ATTR_CALCULATED_AT: snap.calculated_at.isoformat(),
+            "site_azimuth": round(snap.viewpoint.site_azimuth, 2),
+            "facade_azimuth": snap.viewpoint_config.facade_azimuth,
+            "in_front": snap.viewpoint.in_front,
         }

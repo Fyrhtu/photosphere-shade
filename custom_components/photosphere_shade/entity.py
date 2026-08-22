@@ -27,7 +27,7 @@ class PhotosphereShadeEntity(CoordinatorEntity[PhotosphereShadeCoordinator]):
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer=NAME,
-            model="Solar",
+            model="Viewpoint",
             sw_version=VERSION,
             entry_type=DeviceEntryType.SERVICE,
         )

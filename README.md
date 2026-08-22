@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 2 (`0.0.2`) — installable config entry with live solar azimuth, elevation, and sun-above-horizon sensors (HA home lat/lon). No covers or photospheres yet.
+**Status:** Phase 3 (`0.0.3`) — live solar az/el plus numeric viewpoint: facade incidence, sun-in-open-sky, glare risk. No photospheres or cover control yet.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 
@@ -76,20 +76,25 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.2)
+## Current entities (0.0.3)
 
 | Entity | Meaning |
 |--------|---------|
 | `sensor.*_solar_azimuth` | Degrees clockwise from true north |
 | `sensor.*_solar_elevation` | Apparent degrees above the horizon |
+| `sensor.*_incidence_angle` | Sun vs outward facade normal (0° = dead-on the glass) |
 | `binary_sensor.*_sun_above_horizon` | On when apparent elevation > 0° |
+| `binary_sensor.*_sun_in_open_sky` | Above local horizon and not in an occlusion azimuth range |
+| `binary_sensor.*_glare_risk` | Open sky, in front of the facade, direct-beam band |
 
-Location comes from **Settings → System → General** (HA home lat/lon). Recalculated every minute.
+Location comes from **Settings → System → General** (HA home lat/lon). Facade/horizon/occlusion are set in the config flow (and **Configure** afterward). Recalculated every minute.
+
+**Incidence:** 0° = sun on the horizon punching straight at the glass. >90° = sun behind the house.
 
 ## Tests
 
 ```bash
-PYTHONPATH=. python3 -m unittest tests.test_solar -v
+PYTHONPATH=. python3 -m unittest tests.test_solar tests.test_viewpoint -v
 ```
 
 ## Explicitly not in this release

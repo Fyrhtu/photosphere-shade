@@ -1,6 +1,6 @@
 # Architecture (outline)
 
-Status: Phase 2 implemented — NOAA solar az/el + sensors + diagnostics. Sphere mapper and cover planner still design-only.
+Status: Phase 3 implemented — NOAA solar + numeric viewpoint (incidence, open sky, glare). Photosphere images and cover planner still later.
 
 ## Packaging decision
 
