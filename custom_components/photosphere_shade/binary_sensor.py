@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import ATTR_CALCULATED_AT, DOMAIN
 from .coordinator import PhotosphereShadeCoordinator, ShadeSnapshot
 from .entity import PhotosphereShadeEntity
+from .viewpoint import format_horizon_curve
 
 PARALLEL_UPDATES = 0
 
@@ -40,6 +41,7 @@ def _sky_extra(snap: ShadeSnapshot) -> dict[str, float | str | bool]:
         "occluded": snap.viewpoint.occluded,
         "local_horizon": round(snap.viewpoint.local_horizon, 2),
         "above_local_horizon": snap.viewpoint.above_local_horizon,
+        "horizon_curve": format_horizon_curve(snap.viewpoint_config.horizon_curve),
         ATTR_CALCULATED_AT: snap.calculated_at.isoformat(),
     }
 

@@ -56,6 +56,29 @@ class SunToUvTests(unittest.TestCase):
         self.assertAlmostEqual(u, 0.0)
 
 
+class InverseUvTests(unittest.TestCase):
+    def test_roundtrip_cardinals(self) -> None:
+        for az, el in ((0.0, 0.0), (90.0, 0.0), (180.0, 30.0), (270.0, -10.0)):
+            u, v = _sp.sun_to_uv(az, el)
+            az2, el2 = _sp.uv_to_az_el(u, v)
+            self.assertAlmostEqual(az2, az % 360.0, places=6)
+            self.assertAlmostEqual(el2, el, places=6)
+
+    def test_center_of_photo_is_heading(self) -> None:
+        az, el = _sp.photo_uv_to_az_el(0.5, 0.5, 90.0, pitch=0.0)
+        self.assertAlmostEqual(az, 90.0)
+        self.assertAlmostEqual(el, 0.0)
+
+    def test_right_edge_is_half_fov(self) -> None:
+        az, el = _sp.photo_uv_to_az_el(1.0, 0.5, 90.0, h_fov=70.0, v_fov=50.0)
+        self.assertAlmostEqual(az, 125.0, places=4)
+        self.assertAlmostEqual(el, 0.0, places=4)
+
+    def test_top_of_photo_is_positive_elevation(self) -> None:
+        _, el = _sp.photo_uv_to_az_el(0.5, 0.0, 90.0, v_fov=50.0)
+        self.assertAlmostEqual(el, 25.0, places=4)
+
+
 class PixelTests(unittest.TestCase):
     def test_corners(self) -> None:
         self.assertEqual(_sp.uv_to_pixel(0.0, 0.0, 360, 180), (0, 0))

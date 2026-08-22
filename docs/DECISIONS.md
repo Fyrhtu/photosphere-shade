@@ -2,6 +2,14 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-22 — Phase 6 click-to-mark skyline
+
+### D20: One curve, three capture UIs
+
+**Decision:** The calibration panel clicks write `horizon_curve` (`az:el` samples). A 360 uses equirect UV → az/el. A DIY phone shot uses pinhole FOV around the photo’s heading (cardinals default 0/90/180/270). No second sun model. Sidebar panel is the v1 editor; numeric curve remains for power users.
+
+**Why:** Wasatch delayed sunrise is “the ridge is *that* high over *there*.” Four phone photos (or just east) are enough to digitize it. Stitching a 360 is optional, not required.
+
 ## 2026-08-21 — Center-open venetian motors
 
 ### D19: Three-stop tilt (closed-up / open / closed-down)

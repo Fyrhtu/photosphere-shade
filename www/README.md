@@ -1,6 +1,6 @@
 # Photosphere files
 
-Phase 6 will host a viewer here. **Phase 5** does not use this folder on the HA host.
+The calibration panel JS lives in `custom_components/photosphere_shade/www/` (served by the integration). This folder is leftover notes.
 
 On the Home Assistant machine, copy an equirectangular JPEG/PNG to:
 

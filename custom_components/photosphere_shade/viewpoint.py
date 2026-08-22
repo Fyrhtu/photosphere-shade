@@ -108,6 +108,51 @@ def format_horizon_curve(samples: tuple[tuple[float, float], ...]) -> str:
     return ", ".join(f"{a:g}:{e:g}" for a, e in samples)
 
 
+def _az_delta(a: float, b: float) -> float:
+    return min((a - b) % 360.0, (b - a) % 360.0)
+
+
+def upsert_horizon_sample(
+    samples: tuple[tuple[float, float], ...],
+    azimuth: float,
+    elevation: float,
+    *,
+    replace_within: float = 4.0,
+) -> tuple[tuple[float, float], ...]:
+    """Insert or replace a ridgeline sample. Sorts by azimuth."""
+    az = azimuth % 360.0
+    el = max(-10.0, min(90.0, elevation))
+    out: list[tuple[float, float]] = []
+    replaced = False
+    for a, e in samples:
+        if _az_delta(a, az) <= replace_within:
+            if not replaced:
+                out.append((az, el))
+                replaced = True
+            continue
+        out.append((a, e))
+    if not replaced:
+        out.append((az, el))
+    out.sort(key=lambda p: p[0])
+    return tuple(out)
+
+
+def remove_horizon_sample(
+    samples: tuple[tuple[float, float], ...],
+    azimuth: float,
+    *,
+    within: float = 6.0,
+) -> tuple[tuple[float, float], ...]:
+    """Drop the sample nearest ``azimuth`` if it is within ``within`` degrees."""
+    if not samples:
+        return ()
+    az = azimuth % 360.0
+    best_i = min(range(len(samples)), key=lambda i: _az_delta(samples[i][0], az))
+    if _az_delta(samples[best_i][0], az) > within:
+        return samples
+    return tuple(p for i, p in enumerate(samples) if i != best_i)
+
+
 def horizon_at(
     azimuth: float,
     samples: tuple[tuple[float, float], ...],

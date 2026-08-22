@@ -64,12 +64,13 @@ Semantic tilt: 0 = closed / block, 100 = open / view. Endpoints layout maps that
 
 ## Phase 6 — Annotation UI
 
-- [ ] Frontend: view photosphere **or DIY cardinal/pack shots**, mark north + **ridgeline**  
-- [ ] Digitize horizon curve (az→el) from those marks; optional paint occlusion  
-- [ ] Write calibration back to integration  
+- [x] Frontend: view photosphere **or DIY cardinal/pack shots**, mark the **ridgeline** (sidebar panel + optional Lovelace card)  
+- [x] Digitize horizon curve (az→el) from those clicks; writes the same `horizon_curve`  
+- [x] Write calibration back via `set_horizon_curve` / `mark_horizon`  
 - [ ] Time scrubber: “show sun at 15:00”  
+- [ ] Paint occlusion ranges on the image  
 
-**Exit:** user can calibrate without hand-editing degrees (primary UX goal). Numeric `horizon_curve` already exists for typing a Wasatch ridge today.
+**Exit (partial):** user can calibrate without hand-editing degrees. Numeric `horizon_curve` still works. Occlusion painting and time scrubber remain.
 
 ## Phase 7 — Polish & multi-viewpoint
 

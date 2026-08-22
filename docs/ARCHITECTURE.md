@@ -1,6 +1,6 @@
 # Architecture (outline)
 
-Status: Phase 5 implemented — numeric viewpoint, venetian planner, equirectangular sun mapping + debug image. Annotation UI is Phase 6.
+Status: Phase 6 started — numeric viewpoint, venetian planner, 360 + DIY cardinal photos, click-to-mark ridgeline panel writing `horizon_curve`.
 
 ## Packaging decision
 

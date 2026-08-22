@@ -162,6 +162,25 @@ class HorizonCurveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _vp.parse_horizon_curve("east-high")
 
+    def test_upsert_inserts_and_sorts(self) -> None:
+        s = _vp.upsert_horizon_sample((), 90.0, 28.0)
+        s = _vp.upsert_horizon_sample(s, 80.0, 18.0)
+        self.assertEqual(s, ((80.0, 18.0), (90.0, 28.0)))
+
+    def test_upsert_replaces_nearby(self) -> None:
+        s = _vp.parse_horizon_curve("90:20")
+        s = _vp.upsert_horizon_sample(s, 91.5, 25.0)
+        self.assertEqual(len(s), 1)
+        self.assertAlmostEqual(s[0][0], 91.5)
+        self.assertAlmostEqual(s[0][1], 25.0)
+
+    def test_remove_nearest(self) -> None:
+        s = _vp.parse_horizon_curve("80:18, 90:28, 120:12")
+        s = _vp.remove_horizon_sample(s, 91.0)
+        self.assertEqual(len(s), 2)
+        self.assertEqual(s[0][0], 80.0)
+        self.assertEqual(s[1][0], 120.0)
+
 
 if __name__ == "__main__":
     unittest.main()

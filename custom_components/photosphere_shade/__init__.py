@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant
 
 from .const import DEFAULT_OPTIONS, DOMAIN
 from .coordinator import PhotosphereShadeCoordinator
+from .frontend import async_setup_frontend
+from .services import async_setup_services
 from . import binary_sensor, image, select, sensor  # noqa: F401 — import off the event loop
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,6 +42,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.async_add_executor_job(
         lambda: Path(hass.config.path(DOMAIN)).mkdir(parents=True, exist_ok=True)
     )
+    await async_setup_frontend(hass)
+    await async_setup_services(hass)
 
     coordinator = PhotosphereShadeCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
@@ -65,5 +69,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload when options or entry data change."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    """Options changed — refresh the planner; do not tear the entry down."""
+    stored = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+    coordinator = stored.get("coordinator")
+    if coordinator is not None:
+        await coordinator.async_request_refresh()
+    else:
+        await hass.config_entries.async_reload(entry.entry_id)

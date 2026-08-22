@@ -48,7 +48,29 @@ from .const import (
     DEFAULT_TILT_INVERT,
     DEFAULT_TILT_LAYOUT,
     DEFAULT_TILT_OPEN,
+    CONF_PHOTO_EAST,
+    CONF_PHOTO_EAST_AZ,
+    CONF_PHOTO_H_FOV,
+    CONF_PHOTO_NORTH,
+    CONF_PHOTO_NORTH_AZ,
+    CONF_PHOTO_PITCH,
+    CONF_PHOTO_SOUTH,
+    CONF_PHOTO_SOUTH_AZ,
+    CONF_PHOTO_V_FOV,
+    CONF_PHOTO_WEST,
+    CONF_PHOTO_WEST_AZ,
     CONF_PHOTOSPHERE_PATH,
+    DEFAULT_PHOTO_EAST,
+    DEFAULT_PHOTO_EAST_AZ,
+    DEFAULT_PHOTO_H_FOV,
+    DEFAULT_PHOTO_NORTH,
+    DEFAULT_PHOTO_NORTH_AZ,
+    DEFAULT_PHOTO_PITCH,
+    DEFAULT_PHOTO_SOUTH,
+    DEFAULT_PHOTO_SOUTH_AZ,
+    DEFAULT_PHOTO_V_FOV,
+    DEFAULT_PHOTO_WEST,
+    DEFAULT_PHOTO_WEST_AZ,
     DEFAULT_PHOTOSPHERE_PATH,
     DOMAIN,
     NAME,
@@ -162,6 +184,94 @@ def _cover_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
             ): vol.All(vol.Coerce(float), vol.Range(min=0, max=3600)),
         }
     )
+
+
+def _photos_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    d = defaults or {}
+
+    def _str(key: str, default: str) -> str:
+        return str(d.get(key, default) or "")
+
+    def _num(key: str, default: float) -> float:
+        try:
+            return float(d.get(key, default))
+        except (TypeError, ValueError):
+            return default
+
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_PHOTOSPHERE_PATH,
+                default=_str(CONF_PHOTOSPHERE_PATH, DEFAULT_PHOTOSPHERE_PATH),
+            ): str,
+            vol.Optional(
+                CONF_PHOTO_NORTH, default=_str(CONF_PHOTO_NORTH, DEFAULT_PHOTO_NORTH)
+            ): str,
+            vol.Optional(
+                CONF_PHOTO_NORTH_AZ,
+                default=_num(CONF_PHOTO_NORTH_AZ, DEFAULT_PHOTO_NORTH_AZ),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=360)),
+            vol.Optional(
+                CONF_PHOTO_EAST, default=_str(CONF_PHOTO_EAST, DEFAULT_PHOTO_EAST)
+            ): str,
+            vol.Optional(
+                CONF_PHOTO_EAST_AZ,
+                default=_num(CONF_PHOTO_EAST_AZ, DEFAULT_PHOTO_EAST_AZ),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=360)),
+            vol.Optional(
+                CONF_PHOTO_SOUTH, default=_str(CONF_PHOTO_SOUTH, DEFAULT_PHOTO_SOUTH)
+            ): str,
+            vol.Optional(
+                CONF_PHOTO_SOUTH_AZ,
+                default=_num(CONF_PHOTO_SOUTH_AZ, DEFAULT_PHOTO_SOUTH_AZ),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=360)),
+            vol.Optional(
+                CONF_PHOTO_WEST, default=_str(CONF_PHOTO_WEST, DEFAULT_PHOTO_WEST)
+            ): str,
+            vol.Optional(
+                CONF_PHOTO_WEST_AZ,
+                default=_num(CONF_PHOTO_WEST_AZ, DEFAULT_PHOTO_WEST_AZ),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=360)),
+            vol.Required(
+                CONF_PHOTO_H_FOV,
+                default=_num(CONF_PHOTO_H_FOV, DEFAULT_PHOTO_H_FOV),
+            ): vol.All(vol.Coerce(float), vol.Range(min=20, max=170)),
+            vol.Required(
+                CONF_PHOTO_V_FOV,
+                default=_num(CONF_PHOTO_V_FOV, DEFAULT_PHOTO_V_FOV),
+            ): vol.All(vol.Coerce(float), vol.Range(min=20, max=170)),
+            vol.Required(
+                CONF_PHOTO_PITCH,
+                default=_num(CONF_PHOTO_PITCH, DEFAULT_PHOTO_PITCH),
+            ): vol.All(vol.Coerce(float), vol.Range(min=-45, max=45)),
+        }
+    )
+
+
+def _clean_photos(user_input: dict[str, Any]) -> dict[str, Any]:
+    def _path(key: str) -> str:
+        return str(user_input.get(key) or "").strip()
+
+    def _num(key: str, default: float) -> float:
+        raw = user_input.get(key, default)
+        if raw is None or raw == "":
+            return default
+        return float(raw)
+
+    return {
+        CONF_PHOTOSPHERE_PATH: _path(CONF_PHOTOSPHERE_PATH),
+        CONF_PHOTO_NORTH: _path(CONF_PHOTO_NORTH),
+        CONF_PHOTO_EAST: _path(CONF_PHOTO_EAST),
+        CONF_PHOTO_SOUTH: _path(CONF_PHOTO_SOUTH),
+        CONF_PHOTO_WEST: _path(CONF_PHOTO_WEST),
+        CONF_PHOTO_NORTH_AZ: _num(CONF_PHOTO_NORTH_AZ, DEFAULT_PHOTO_NORTH_AZ),
+        CONF_PHOTO_EAST_AZ: _num(CONF_PHOTO_EAST_AZ, DEFAULT_PHOTO_EAST_AZ),
+        CONF_PHOTO_SOUTH_AZ: _num(CONF_PHOTO_SOUTH_AZ, DEFAULT_PHOTO_SOUTH_AZ),
+        CONF_PHOTO_WEST_AZ: _num(CONF_PHOTO_WEST_AZ, DEFAULT_PHOTO_WEST_AZ),
+        CONF_PHOTO_H_FOV: _num(CONF_PHOTO_H_FOV, DEFAULT_PHOTO_H_FOV),
+        CONF_PHOTO_V_FOV: _num(CONF_PHOTO_V_FOV, DEFAULT_PHOTO_V_FOV),
+        CONF_PHOTO_PITCH: _num(CONF_PHOTO_PITCH, DEFAULT_PHOTO_PITCH),
+    }
 
 
 def _validate_name(user_input: dict[str, Any]) -> dict[str, str]:
@@ -327,19 +437,10 @@ class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
     ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            path = (user_input.get(CONF_PHOTOSPHERE_PATH) or "").strip()
-            return self._save({CONF_PHOTOSPHERE_PATH: path})
-        d = self._merged()
+            return self._save(_clean_photos(user_input))
         return self.async_show_form(
             step_id="photosphere",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_PHOTOSPHERE_PATH,
-                        default=d.get(CONF_PHOTOSPHERE_PATH, DEFAULT_PHOTOSPHERE_PATH),
-                    ): str,
-                }
-            ),
+            data_schema=_photos_schema(self._merged()),
             errors=errors,
         )
 

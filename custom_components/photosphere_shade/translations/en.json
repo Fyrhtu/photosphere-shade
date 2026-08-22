@@ -88,14 +88,33 @@
         "menu_options": {
           "viewpoint": "Numeric calibration (facade / horizon / occlusion)",
           "cover": "Venetian cover and motor mapping",
-          "photosphere": "Photosphere image path"
+          "photosphere": "Skyline images (360 or cardinal photos)"
         }
       },
       "photosphere": {
-        "title": "Photosphere",
-        "description": "Equirectangular JPEG/PNG under /config (or media). Example: photosphere_shade/kitchen.jpg after you copy the file into that folder. Site azimuth 0° is the left edge; zenith is the top. Tune north offset in calibration if north is not at column 0. Leave blank for numbers-only.",
+        "title": "Skyline images",
+        "description": "Copy JPEGs into /config/photosphere_shade/ then enter relative paths. Use a 360 photosphere and/or phone shots toward the ridge (east-bench Wasatch: one east photo is enough). Then open the Photosphere Shade sidebar and click the ridgeline.",
         "data": {
-          "photosphere_path": "Image path"
+          "photosphere_path": "360 photosphere path",
+          "photo_north": "North photo path",
+          "photo_north_az": "North photo heading",
+          "photo_east": "East photo path",
+          "photo_east_az": "East photo heading",
+          "photo_south": "South photo path",
+          "photo_south_az": "South photo heading",
+          "photo_west": "West photo path",
+          "photo_west_az": "West photo heading",
+          "photo_h_fov": "Phone photo horizontal FOV",
+          "photo_v_fov": "Phone photo vertical FOV",
+          "photo_pitch": "Phone camera pitch"
+        },
+        "data_description": {
+          "photosphere_path": "Equirectangular JPEG. Site north is the left edge. Example: photosphere_shade/kitchen.jpg",
+          "photo_east": "Ordinary phone photo looking toward the obstruction. Example: photosphere_shade/east.jpg",
+          "photo_east_az": "Compass direction of the *center* of that photo (90 = due east).",
+          "photo_h_fov": "Full width of the phone frame in degrees (typical main camera ~70).",
+          "photo_v_fov": "Full height of the phone frame in degrees (typical ~53 for 4:3).",
+          "photo_pitch": "0 = camera held level. Positive = aimed up."
         }
       },
       "cover": {
