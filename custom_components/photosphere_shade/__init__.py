@@ -9,18 +9,22 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .coordinator import PhotosphereShadeCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-# Platforms land in later phases (sensor, binary_sensor, select, …)
-PLATFORMS: list[Platform] = []
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Photosphere Shade from a config entry."""
+    coordinator = PhotosphereShadeCoordinator(hass, entry)
+    await coordinator.async_config_entry_first_refresh()
+
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
         "name": entry.data.get("name", entry.title),
+        "coordinator": coordinator,
     }
     _LOGGER.debug("Set up entry %s (%s)", entry.entry_id, entry.title)
 

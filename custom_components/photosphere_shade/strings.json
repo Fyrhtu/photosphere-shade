@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Photosphere Shade",
-        "description": "Create a Photosphere Shade site. Solar sensors, photosphere calibration, and venetian blind control come in later releases.",
+        "description": "Create a Photosphere Shade site. Solar azimuth, elevation, and sun-above-horizon sensors use the Home Assistant home location. Photosphere calibration and venetian control come later.",
         "data": {
           "name": "Name"
         },
@@ -17,6 +17,21 @@
     },
     "abort": {
       "already_configured": "A Photosphere Shade entry with this name already exists."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "solar_azimuth": {
+        "name": "Solar azimuth"
+      },
+      "solar_elevation": {
+        "name": "Solar elevation"
+      }
+    },
+    "binary_sensor": {
+      "sun_above_horizon": {
+        "name": "Sun above horizon"
+      }
     }
   }
 }

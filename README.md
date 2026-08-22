@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 1 skeleton (`0.0.1`) — installable config entry, no sensors/covers yet.
+**Status:** Phase 2 (`0.0.2`) — installable config entry with live solar azimuth, elevation, and sun-above-horizon sensors (HA home lat/lon). No covers or photospheres yet.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 
@@ -76,12 +76,27 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Explicit non-work for this prep pass
+## Current entities (0.0.2)
 
-- No solar math implementation  
-- No config flow, entities, or services  
-- No image upload/annotation UI  
-- No GitHub remote / HACS publish yet (local outline only)  
+| Entity | Meaning |
+|--------|---------|
+| `sensor.*_solar_azimuth` | Degrees clockwise from true north |
+| `sensor.*_solar_elevation` | Apparent degrees above the horizon |
+| `binary_sensor.*_sun_above_horizon` | On when apparent elevation > 0° |
+
+Location comes from **Settings → System → General** (HA home lat/lon). Recalculated every minute.
+
+## Tests
+
+```bash
+PYTHONPATH=. python3 -m unittest tests.test_solar -v
+```
+
+## Explicitly not in this release
+
+- Photosphere upload / annotation UI  
+- Facade / occlusion / glare sensors (Phase 3)  
+- Venetian cover control and modes (Phase 4)  
 
 ## Working name / domain
 

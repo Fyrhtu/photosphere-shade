@@ -1,6 +1,6 @@
 # Architecture (outline)
 
-Status: design sketch for prep. Nothing here is implemented yet.
+Status: Phase 2 implemented — NOAA solar az/el + sensors + diagnostics. Sphere mapper and cover planner still design-only.
 
 ## Packaging decision
 

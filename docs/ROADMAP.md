@@ -2,7 +2,7 @@
 
 Phased so early value does not wait on a full photosphere editor.
 
-## Phase 0 — Prep (current)
+## Phase 0 — Prep
 
 - [x] Project folder under `~/grok/photosphere-shade`  
 - [x] Vision / architecture / roadmap docs  
@@ -22,12 +22,12 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** HA shows “Photosphere Shade” as a (minimal) integration.
 
-## Phase 2 — Solar sensors only
+## Phase 2 — Solar sensors only (current)
 
-- [ ] Use HA home lat/lon (or config entry lat/lon)  
-- [ ] Coordinator computes solar azimuth & elevation  
-- [ ] Sensors + basic diagnostics  
-- [ ] Unit tests with fixed timestamps  
+- [x] Use HA home lat/lon  
+- [x] Coordinator computes solar azimuth & elevation (NOAA, 1 min)  
+- [x] Sensors + `sun_above_horizon` + config-entry diagnostics  
+- [x] Unit tests with fixed timestamps (NREL SPA reference + solstice fixtures)  
 
 **Exit:** dashboard shows live sun angles without any images.
 

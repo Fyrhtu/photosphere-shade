@@ -21,7 +21,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 
 async def _async_validate(hass: HomeAssistant, user_input: dict[str, Any]) -> dict[str, str]:
     """Validate user input. Returns error dict (empty if ok)."""
-    # Later: lat/lon, covers, calibration. Skeleton accepts a display name only.
+    # Later: optional per-site lat/lon override, covers, calibration.
     name = (user_input.get(CONF_NAME) or "").strip()
     if not name:
         return {CONF_NAME: "invalid_name"}

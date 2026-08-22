@@ -2,6 +2,20 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-16 — Phase 2 solar sensors
+
+### D10: NOAA solar math, no extra Python deps
+
+**Decision:** Compute azimuth/elevation in-tree (`solar.py`) using the NOAA GML solar calculator. No `astral` / NREL SPA dependency. Coordinator reads HA home lat/lon every minute.
+
+**Why:** Unit-testable without HA; accurate to a few arcminutes (verified against the NREL SPA 2003-10-17 fixture). Enough for glare/blinds. Apparent elevation includes NOAA refraction.
+
+### D11: Horizon binary sensor is apparent elevation > 0
+
+**Decision:** `binary_sensor.*_sun_above_horizon` is on iff apparent (refraction-corrected) elevation > 0°.
+
+**Why:** Matches what you see at the horizon; Phase 3 glare/open-sky will add facade + occlusion on top.
+
 ## 2026-08-09 — Phase 1 skeleton
 
 ### D9: Version 0.0.1, config entry by name only

@@ -2,12 +2,11 @@
 
 Home Assistant custom component domain for Photosphere Shade.
 
-## Current (0.0.1)
-
-Minimal installable skeleton:
+## Current (0.0.2)
 
 - Config flow: create a named site entry
-- No platforms/entities yet (sensors and venetian control come next)
+- Platforms: `sensor` (azimuth, elevation), `binary_sensor` (sun above horizon)
+- Solar math: NOAA calculator in `solar.py`, HA home lat/lon, 1-minute coordinator
 
 ## Install (dev)
 
