@@ -33,6 +33,7 @@ def _cfg(**kwargs):
         horizon_elevation=kwargs.get("horizon", 0.0),
         north_offset=kwargs.get("offset", 0.0),
         occlusion=kwargs.get("occlusion", ()),
+        horizon_curve=kwargs.get("curve", ()),
     )
 
 
@@ -131,6 +132,35 @@ class AssessTests(unittest.TestCase):
         cfg = _vp.viewpoint_from_mapping({})
         self.assertEqual(cfg.facade_azimuth, 180.0)
         self.assertEqual(cfg.occlusion, ())
+        self.assertEqual(cfg.horizon_curve, ())
+
+    def test_wasatch_ridge_blocks_low_morning_sun(self) -> None:
+        curve = _vp.parse_horizon_curve("80:18, 90:28, 110:22, 130:8")
+        # Sun due east (90) at 10° — still behind the 28° ridge.
+        a = _vp.assess_viewpoint(90.0, 10.0, _cfg(facade=90.0, curve=curve))
+        self.assertGreater(a.local_horizon, 20.0)
+        self.assertFalse(a.sun_in_open_sky)
+        # Same azimuth, 35° elevation — over the ridge.
+        b = _vp.assess_viewpoint(90.0, 35.0, _cfg(facade=90.0, curve=curve))
+        self.assertTrue(b.sun_in_open_sky)
+
+
+class HorizonCurveTests(unittest.TestCase):
+    def test_empty_uses_default(self) -> None:
+        self.assertEqual(_vp.horizon_at(90.0, (), 5.0), 5.0)
+
+    def test_lerp(self) -> None:
+        samples = _vp.parse_horizon_curve("90:10, 110:20")
+        self.assertAlmostEqual(_vp.horizon_at(100.0, samples, 0.0), 15.0)
+
+    def test_wrap(self) -> None:
+        samples = _vp.parse_horizon_curve("350:10, 10:30")
+        # 0° is halfway on the 20° wrap from 350→10.
+        self.assertAlmostEqual(_vp.horizon_at(0.0, samples, 0.0), 20.0)
+
+    def test_bad(self) -> None:
+        with self.assertRaises(ValueError):
+            _vp.parse_horizon_curve("east-high")
 
 
 if __name__ == "__main__":

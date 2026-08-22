@@ -38,6 +38,7 @@ def _sky_extra(snap: ShadeSnapshot) -> dict[str, float | str | bool]:
         "elevation": round(snap.solar.elevation, 2),
         "site_azimuth": round(snap.viewpoint.site_azimuth, 2),
         "occluded": snap.viewpoint.occluded,
+        "local_horizon": round(snap.viewpoint.local_horizon, 2),
         "above_local_horizon": snap.viewpoint.above_local_horizon,
         ATTR_CALCULATED_AT: snap.calculated_at.isoformat(),
     }

@@ -16,6 +16,7 @@ from .const import (
     CONF_COVER,
     CONF_DROP_WHEN_CLOSED,
     CONF_FACADE_AZIMUTH,
+    CONF_HORIZON_CURVE,
     CONF_HORIZON_ELEVATION,
     CONF_HYSTERESIS,
     CONF_MIN_DWELL_S,
@@ -34,6 +35,7 @@ from .const import (
     DEFAULT_MIN_DWELL_S,
     DEFAULT_NORTH_OFFSET,
     DEFAULT_OCCLUSION_RANGES,
+    DEFAULT_HORIZON_CURVE,
     DEFAULT_OPTIONS,
     DEFAULT_RAISE_WHEN_OPEN,
     DEFAULT_TILT_CLOSED,
@@ -44,7 +46,7 @@ from .const import (
     DOMAIN,
     NAME,
 )
-from .viewpoint import parse_occlusion_ranges
+from .viewpoint import parse_horizon_curve, parse_occlusion_ranges
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
@@ -72,6 +74,10 @@ def _viewpoint_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
             vol.Optional(
                 CONF_OCCLUSION_RANGES,
                 default=d.get(CONF_OCCLUSION_RANGES, DEFAULT_OCCLUSION_RANGES),
+            ): str,
+            vol.Optional(
+                CONF_HORIZON_CURVE,
+                default=d.get(CONF_HORIZON_CURVE, DEFAULT_HORIZON_CURVE),
             ): str,
         }
     )
@@ -138,6 +144,10 @@ def _validate_viewpoint(user_input: dict[str, Any]) -> dict[str, str]:
         parse_occlusion_ranges(user_input.get(CONF_OCCLUSION_RANGES) or "")
     except ValueError:
         return {CONF_OCCLUSION_RANGES: "invalid_occlusion"}
+    try:
+        parse_horizon_curve(user_input.get(CONF_HORIZON_CURVE) or "")
+    except ValueError:
+        return {CONF_HORIZON_CURVE: "invalid_horizon_curve"}
     return {}
 
 
@@ -147,6 +157,7 @@ def _clean_viewpoint(user_input: dict[str, Any]) -> dict[str, Any]:
         CONF_HORIZON_ELEVATION: float(user_input[CONF_HORIZON_ELEVATION]),
         CONF_NORTH_OFFSET: float(user_input[CONF_NORTH_OFFSET]),
         CONF_OCCLUSION_RANGES: (user_input.get(CONF_OCCLUSION_RANGES) or "").strip(),
+        CONF_HORIZON_CURVE: (user_input.get(CONF_HORIZON_CURVE) or "").strip(),
     }
 
 

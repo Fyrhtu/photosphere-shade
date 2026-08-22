@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 5 (`0.0.5`) — numeric viewpoint, venetian planner, and equirectangular photosphere with the sun projected onto the image. No annotation UI yet.
+**Status:** Phase 5 (`0.0.6`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Annotation UI is still Phase 6.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 
@@ -99,6 +99,8 @@ Location comes from **Settings → System → General** (HA home lat/lon). Facad
 **Cover:** link a tilt-capable `cover.*` in the config flow (or Configure → Venetian cover). Invert tilt if 0 is open on your motor. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
 
 **Photosphere:** copy an equirectangular JPEG to `/config/photosphere_shade/kitchen.jpg` on the HA host, then **Configure → Photosphere image path** → `photosphere_shade/kitchen.jpg`. Site north is the left edge; use **north offset** if the capture isn’t lined up. The image entity shows a yellow reticle at the sun.
+
+**Horizon curve (east-bench / Wasatch):** a single horizon number is not enough when the ridge is high only in some directions. In calibration, `horizon_curve` is `az:el` samples, e.g. `80:18, 90:28, 120:12`. Sun is “up” only once it clears the interpolated ridgeline. Four cardinal photos later are just a way to *draw* that curve.
 
 ## Tests
 

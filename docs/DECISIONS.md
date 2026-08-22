@@ -2,6 +2,14 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Skyline / DIY capture
+
+### D17: Horizon is a curve vs azimuth, not one number
+
+**Decision:** `sun_in_open_sky` compares solar elevation to an interpolated **ridgeline** (`horizon_curve` as `az:el` samples), falling back to a single `horizon_elevation`. Photosphere remains one capture path. **DIY cardinal (or N-shot) photos** are a later capture UI that *writes the same curve* — they are not a second geometry engine. A full 360 is unnecessary if only the eastern Wasatch matters.
+
+**Why:** East-bench Ogden: astronomical sunrise is not local sunrise. A constant 0° horizon is wrong. Four phone photos are a fine way to *digitize* the ridge later; the data is the polyline.
+
 ## 2026-08-21 — Phase 5 photosphere mapping
 
 ### D16: Equirectangular, site-north at column 0

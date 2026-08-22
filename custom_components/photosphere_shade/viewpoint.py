@@ -13,8 +13,14 @@ Convention
   *vertical* wall. **0° = sun on the horizon, dead-on to the glass.**
   90° = sun in the plane of the wall. >90° = sun behind the house.
 
+Local horizon:
+  ``horizon_elevation`` is the fallback (flat). ``horizon_curve`` is
+  ``az:el`` samples (e.g. ``80:18, 90:28, 120:12``) interpolated around
+  the compass — the Wasatch-bench case: sunrise delayed until the sun
+  clears the ridgeline, not astronomical 0°.
+
 Glare (Phase 3, numeric):
-  open sky (above geometric + local horizon, not in an occlusion range)
+  open sky (above geometric + local horizon/curve, not in an occlusion range)
   AND sun in front of the facade (incidence < 90°)
   AND elevation in a direct-beam band
   AND incidence not too grazing.
@@ -57,6 +63,7 @@ class ViewpointConfig:
     horizon_elevation: float
     north_offset: float
     occlusion: tuple[AzimuthRange, ...]
+    horizon_curve: tuple[tuple[float, float], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,9 +72,76 @@ class ViewpointAssessment:
     incidence: float
     in_front: bool
     occluded: bool
+    local_horizon: float
     above_local_horizon: bool
     sun_in_open_sky: bool
     glare_risk: bool
+
+
+def parse_horizon_curve(text: str) -> tuple[tuple[float, float], ...]:
+    """Parse ``'80:18, 90:28, 120:12'`` → (azimuth, elevation) samples."""
+    raw = (text or "").strip()
+    if not raw:
+        return ()
+    out: list[tuple[float, float]] = []
+    for part in raw.split(","):
+        chunk = part.strip()
+        if not chunk:
+            continue
+        if ":" not in chunk:
+            raise ValueError(f"horizon sample must look like 90:25, got {chunk!r}")
+        a, e = chunk.split(":", 1)
+        try:
+            az = float(a.strip())
+            el = float(e.strip())
+        except ValueError as err:
+            raise ValueError(f"horizon sample must be numbers, got {chunk!r}") from err
+        if not 0.0 <= az <= 360.0:
+            raise ValueError(f"horizon azimuth must be 0–360, got {chunk!r}")
+        if not -10.0 <= el <= 90.0:
+            raise ValueError(f"horizon elevation must be -10–90, got {chunk!r}")
+        out.append((az % 360.0, el))
+    return tuple(out)
+
+
+def format_horizon_curve(samples: tuple[tuple[float, float], ...]) -> str:
+    return ", ".join(f"{a:g}:{e:g}" for a, e in samples)
+
+
+def horizon_at(
+    azimuth: float,
+    samples: tuple[tuple[float, float], ...],
+    default: float,
+) -> float:
+    """Interpolate ridgeline elevation at ``azimuth``. Empty curve → ``default``."""
+    if not samples:
+        return default
+    if len(samples) == 1:
+        return samples[0][1]
+    pts = sorted((a % 360.0, e) for a, e in samples)
+    az = azimuth % 360.0
+    n = len(pts)
+    for i, (a1, e1) in enumerate(pts):
+        a2, e2 = pts[(i + 1) % n]
+        if _on_arc(az, a1, a2):
+            return _lerp_circular(az, a1, e1, a2, e2)
+    return default
+
+
+def _on_arc(az: float, start: float, end: float) -> bool:
+    if start <= end:
+        return start <= az <= end
+    return az >= start or az <= end
+
+
+def _lerp_circular(
+    az: float, a1: float, e1: float, a2: float, e2: float
+) -> float:
+    span = (a2 - a1) % 360.0
+    if span == 0.0:
+        return e1
+    t = ((az - a1) % 360.0) / span
+    return e1 + t * (e2 - e1)
 
 
 def parse_occlusion_ranges(text: str) -> tuple[AzimuthRange, ...]:
@@ -121,7 +195,10 @@ def assess_viewpoint(
     incidence = incidence_angle_deg(site_az, elevation, config.facade_azimuth)
     in_front = incidence < 90.0
     occluded = any(span.contains(site_az) for span in config.occlusion)
-    above_local = elevation > config.horizon_elevation
+    local_horizon = horizon_at(
+        site_az, config.horizon_curve, config.horizon_elevation
+    )
+    above_local = elevation > local_horizon
     above_horizon = elevation > 0.0
     open_sky = above_horizon and above_local and not occluded
     glare = (
@@ -135,6 +212,7 @@ def assess_viewpoint(
         incidence=incidence,
         in_front=in_front,
         occluded=occluded,
+        local_horizon=local_horizon,
         above_local_horizon=above_local,
         sun_in_open_sky=open_sky,
         glare_risk=glare,
@@ -157,4 +235,5 @@ def viewpoint_from_mapping(data: dict) -> ViewpointConfig:
         ),
         north_offset=float(data.get("north_offset", DEFAULT_NORTH_OFFSET)),
         occlusion=occlusion,
+        horizon_curve=parse_horizon_curve(str(data.get("horizon_curve") or "")),
     )

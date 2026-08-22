@@ -64,12 +64,12 @@ Semantic tilt: 0 = closed / block, 100 = open / view. Invert maps onto motors th
 
 ## Phase 6 — Annotation UI
 
-- [ ] Frontend: view photosphere, mark north + horizon  
-- [ ] Optional paint open-sky / occlusion mask  
+- [ ] Frontend: view photosphere **or DIY cardinal/pack shots**, mark north + **ridgeline**  
+- [ ] Digitize horizon curve (az→el) from those marks; optional paint occlusion  
 - [ ] Write calibration back to integration  
 - [ ] Time scrubber: “show sun at 15:00”  
 
-**Exit:** user can calibrate without hand-editing degrees (primary UX goal).
+**Exit:** user can calibrate without hand-editing degrees (primary UX goal). Numeric `horizon_curve` already exists for typing a Wasatch ridge today.
 
 ## Phase 7 — Polish & multi-viewpoint
 

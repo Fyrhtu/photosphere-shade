@@ -154,6 +154,7 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
             "site_azimuth": round(snap.viewpoint.site_azimuth, 2),
             "facade_azimuth": snap.viewpoint_config.facade_azimuth,
             "in_front": snap.viewpoint.in_front,
+            "local_horizon": round(snap.viewpoint.local_horizon, 2),
             "mode": snap.mode,
             "plan_reason": snap.plan.reason,
             "ha_tilt": round(snap.plan.ha_tilt, 1),
