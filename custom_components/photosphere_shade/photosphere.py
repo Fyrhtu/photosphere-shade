@@ -9,6 +9,31 @@ from .sphere import uv_to_pixel
 
 _ALLOWED_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 _DEBUG_MAX_WIDTH = 2048
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+
+def sniff_image_suffix(data: bytes) -> str:
+    """Return .jpg / .png / .webp from magic bytes. Raises ValueError."""
+    if len(data) >= 3 and data[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if len(data) >= 8 and data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    raise ValueError("Upload a JPEG, PNG, or WebP image")
+
+
+def write_upload(path: Path, data: bytes) -> None:
+    """Validate with Pillow and atomically write ``data`` to ``path``."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    Image.open(BytesIO(data)).verify()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(path)
 
 
 def resolve_under_roots(raw: str, roots: list[Path]) -> Path:

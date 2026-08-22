@@ -20,6 +20,7 @@
       button.primary { background: var(--primary-color, #03a9f4); color: #fff; border: none; }
       button.warn { background: #8b2e2e; color: #fff; border: none; }
       button:disabled { opacity: 0.5; }
+      input[type="file"] { display: none; }
       .stage {
         position: relative; background: #111; border-radius: 12px; overflow: hidden;
         min-height: 200px; cursor: crosshair;
@@ -108,14 +109,15 @@
           azimuth: s.azimuth,
           elevation: s.elevation,
         }));
-        const available = (this._cal.sources || []).filter((s) => s.available);
-        if (!this._source || !available.some((s) => s.id === this._source)) {
-          this._source = available.length ? available[0].id : null;
+        const sources = this._cal.sources || [];
+        if (!this._source || !sources.some((s) => s.id === this._source)) {
+          const available = sources.filter((s) => s.available);
+          this._source = (available[0] || sources[0] || {}).id || "east";
         }
         this._dirty = false;
-        this._status = available.length
+        this._status = sources.some((s) => s.available)
           ? "Click along the ridgeline. Save writes the horizon curve."
-          : "No images yet — copy a JPEG under /config/photosphere_shade/ then Configure → Skyline images.";
+          : "Upload a phone photo (east toward the ridge is enough) or a 360.";
         await this._loadPhoto();
       } catch (err) {
         this._status = `Failed to load: ${err}`;
@@ -128,7 +130,8 @@
         URL.revokeObjectURL(this._objectUrl);
         this._objectUrl = null;
       }
-      if (!this._source) {
+      const src = (this._cal && this._cal.sources || []).find((s) => s.id === this._source);
+      if (!this._source || !src || !src.available) {
         this._renderShell();
         return;
       }
@@ -276,10 +279,45 @@
       await this._loadPhoto();
     }
 
+    _pickFile() {
+      const input = this.shadowRoot.getElementById("file");
+      if (input) input.click();
+    }
+
+    async _onFile(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file || !this._entryId || !this._source) return;
+      this._status = `Uploading ${file.name}…`;
+      this._renderShell();
+      try {
+        const body = new FormData();
+        body.append("file", file, file.name);
+        const url = this._hass.hassUrl(
+          `/api/photosphere_shade/${this._entryId}/photo/${this._source}`
+        );
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${this._hass.auth.data.access_token}` },
+          body,
+        });
+        const text = await resp.text();
+        if (!resp.ok) {
+          throw new Error(text || `HTTP ${resp.status}`);
+        }
+        this._cal = JSON.parse(text);
+        const label = (this._currentSource() && this._currentSource().label) || this._source;
+        this._status = `Uploaded ${label}. Click the ridgeline.`;
+        await this._loadPhoto();
+      } catch (err) {
+        this._status = `Upload failed: ${err}`;
+        this._renderShell();
+      }
+    }
+
     _renderShell() {
       const entries = this._hass ? viewpointEntries(this._hass) : [];
       const sources = (this._cal && this._cal.sources) || [];
-      const available = sources.filter((s) => s.available);
       const marks = this._samples
         .map((s) => {
           const uv = this._sampleToUv(s);
@@ -293,11 +331,12 @@
             `<option value="${e.entryId}" ${e.entryId === this._entryId ? "selected" : ""}>${this._esc(e.name)}</option>`
         )
         .join("");
-      const sourceOpts = available
-        .map(
-          (s) =>
-            `<option value="${s.id}" ${s.id === this._source ? "selected" : ""}>${this._esc(s.label)}${s.heading != null ? ` (${s.heading}°)` : ""}</option>`
-        )
+      const sourceOpts = sources
+        .map((s) => {
+          const heading = s.heading != null ? ` (${s.heading}°)` : "";
+          const missing = s.available ? "" : " — no photo";
+          return `<option value="${s.id}" ${s.id === this._source ? "selected" : ""}>${this._esc(s.label)}${heading}${missing}</option>`;
+        })
         .join("");
       const list = this._samples
         .map(
@@ -313,6 +352,8 @@
           <div class="row">
             <label>Viewpoint <select id="entry">${options || "<option>No viewpoint</option>"}</select></label>
             <label>Image <select id="source">${sourceOpts || "<option>None</option>"}</select></label>
+            <input id="file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+            <button id="upload" ${this._entryId && this._source ? "" : "disabled"}>Upload photo</button>
             <button class="primary" id="save" ${this._entryId ? "" : "disabled"}>Save curve</button>
             <button id="undo" ${this._samples.length ? "" : "disabled"}>Undo</button>
             <button class="warn" id="clear" ${this._samples.length ? "" : "disabled"}>Clear</button>
@@ -321,7 +362,7 @@
             ${
               this._objectUrl
                 ? `<img id="shot" alt="Skyline" src="${this._objectUrl}" />${marks}`
-                : `<div class="empty">No image for this source.</div>`
+                : `<div class="empty"><p>No photo for this source yet.</p><button class="primary" id="upload-empty">Upload photo</button></div>`
             }
           </div>
           <p class="hint">${this._esc(this._status || "")}${this._dirty ? " • unsaved" : ""}</p>
@@ -334,12 +375,18 @@
       const save = this.shadowRoot.getElementById("save");
       const undo = this.shadowRoot.getElementById("undo");
       const clear = this.shadowRoot.getElementById("clear");
+      const file = this.shadowRoot.getElementById("file");
+      const upload = this.shadowRoot.getElementById("upload");
+      const uploadEmpty = this.shadowRoot.getElementById("upload-empty");
       if (entrySel) entrySel.addEventListener("change", (e) => this._onEntryChange(e));
       if (sourceSel) sourceSel.addEventListener("change", (e) => this._onSourceChange(e));
       if (img) img.addEventListener("click", (e) => this._onClick(e));
       if (save) save.addEventListener("click", () => this._save());
       if (undo) undo.addEventListener("click", () => this._undo());
       if (clear) clear.addEventListener("click", () => this._clear());
+      if (file) file.addEventListener("change", (e) => this._onFile(e));
+      if (upload) upload.addEventListener("click", () => this._pickFile());
+      if (uploadEmpty) uploadEmpty.addEventListener("click", () => this._pickFile());
     }
 
     _esc(s) {

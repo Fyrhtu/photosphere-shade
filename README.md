@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 6 (`0.0.9`) — click the ridgeline on a 360 **or** on cardinal phone photos; that writes the same `horizon_curve` the glare planner already uses. Venetian motors can be **endpoints** (closed↔open) or **center-open** (closed-down / open / closed-up).
+**Status:** Phase 6 (`0.0.10`) — click the ridgeline on a 360 **or** on cardinal phone photos; that writes the same `horizon_curve` the glare planner already uses. Venetian motors can be **endpoints** (closed↔open) or **center-open** (closed-down / open / closed-up).
 
 Free HACS integration: blinds follow **this window’s real skyline** (ridge, trees, neighbor), not a flat-earth sunrise. Optional 360 photosphere or typed/DIY photos; MIT; images stay on the HA box.
 
@@ -76,7 +76,7 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.9)
+## Current entities (0.0.10)
 
 | Entity | Meaning |
 |--------|---------|
@@ -105,7 +105,7 @@ Location comes from **Settings → System → General** (HA home lat/lon). Facad
 
 On center-open, **Close toward** is down, up, or **sun** (close up when the sun is low, down when it is high). Invert is endpoints-only. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
 
-**Skyline (360 or phone photos):** copy JPEGs to `/config/photosphere_shade/` (e.g. `east.jpg` looking at the Wasatch). **Configure → Skyline images** — 360 path and/or N/E/S/W phone shots plus the heading of each photo’s center (east = 90). Then open the **Photosphere Shade** sidebar, click along the ridge, **Save**. That writes `horizon_curve`. Site north is the left edge of a 360; use **north offset** if the capture isn’t lined up.
+**Skyline (360 or phone photos):** open the **Photosphere Shade** sidebar, pick a direction (east toward the Wasatch is enough), **Upload photo**, click along the ridge, **Save**. Files land under `/config/photosphere_shade/`. A 360 still works (site north = left edge; **north offset** if the capture isn’t lined up). Headings default to 0/90/180/270 and can be changed under **Configure → Skyline images**.
 
 **Horizon curve:** you can still type `az:el` samples (`80:18, 90:28, 120:12`). Sun is “up” only once it clears the interpolated ridgeline.
 

@@ -93,7 +93,7 @@
       },
       "photosphere": {
         "title": "Skyline images",
-        "description": "Copy JPEGs into /config/photosphere_shade/ then enter relative paths. Use a 360 photosphere and/or phone shots toward the ridge (east-bench Wasatch: one east photo is enough). Then open the Photosphere Shade sidebar and click the ridgeline.",
+        "description": "Prefer the Photosphere Shade sidebar: pick a direction and Upload photo. Paths here are optional if you already uploaded. East-bench Wasatch: one east photo is enough. Then click the ridgeline in the sidebar.",
         "data": {
           "photosphere_path": "360 photosphere path",
           "photo_north": "North photo path",

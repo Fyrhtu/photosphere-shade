@@ -64,17 +64,23 @@ def _entry(hass: HomeAssistant, entry_id: str):
     return entry
 
 
-async def _patch_horizon(hass: HomeAssistant, entry_id: str, curve: str) -> None:
-    parse_horizon_curve(curve)
+async def async_patch_options(hass: HomeAssistant, entry_id: str, patch: dict) -> Any:
+    """Merge options and refresh the coordinator without a full reload."""
     entry = _entry(hass, entry_id)
     hass.config_entries.async_update_entry(
         entry,
-        options={**DEFAULT_OPTIONS, **dict(entry.options), CONF_HORIZON_CURVE: curve},
+        options={**DEFAULT_OPTIONS, **dict(entry.options), **patch},
     )
     stored = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
     coordinator = stored.get("coordinator")
     if coordinator is not None:
         await coordinator.async_request_refresh()
+    return entry
+
+
+async def _patch_horizon(hass: HomeAssistant, entry_id: str, curve: str) -> None:
+    parse_horizon_curve(curve)
+    entry = await async_patch_options(hass, entry_id, {CONF_HORIZON_CURVE: curve})
     _LOGGER.info("Updated horizon curve on %s", entry.title)
 
 

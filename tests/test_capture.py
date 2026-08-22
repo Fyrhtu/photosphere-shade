@@ -36,6 +36,7 @@ for _mod in ("const", "sphere", "photosphere", "capture"):
     _load(f"{_PKG}.{_mod}", f"{_mod}.py")
 
 _cap = sys.modules[f"{_PKG}.capture"]
+_ph = sys.modules[f"{_PKG}.photosphere"]
 
 
 class ClickToAzElTests(unittest.TestCase):
@@ -56,6 +57,33 @@ class ClickToAzElTests(unittest.TestCase):
         self.assertTrue(srcs["east"].available)
         self.assertFalse(srcs["north"].available)
         self.assertFalse(srcs["photosphere"].available)
+
+    def test_source_option_key(self) -> None:
+        self.assertEqual(_cap.source_option_key("east"), "photo_east")
+        self.assertEqual(_cap.source_option_key("photosphere"), "photosphere_path")
+        with self.assertRaises(ValueError):
+            _cap.source_option_key("up")
+
+    def test_entry_slug(self) -> None:
+        self.assertEqual(_cap.entry_slug("Kitchen south"), "kitchen_south")
+        self.assertEqual(_cap.entry_slug(""), "viewpoint")
+
+
+class ImageSniffTests(unittest.TestCase):
+    def test_jpeg(self) -> None:
+        self.assertEqual(_ph.sniff_image_suffix(b"\xff\xd8\xff\xe0rest"), ".jpg")
+
+    def test_png(self) -> None:
+        self.assertEqual(
+            _ph.sniff_image_suffix(b"\x89PNG\r\n\x1a\nrest"), ".png"
+        )
+
+    def test_webp(self) -> None:
+        self.assertEqual(_ph.sniff_image_suffix(b"RIFF....WEBP...."), ".webp")
+
+    def test_reject(self) -> None:
+        with self.assertRaises(ValueError):
+            _ph.sniff_image_suffix(b"not-an-image")
 
 
 if __name__ == "__main__":

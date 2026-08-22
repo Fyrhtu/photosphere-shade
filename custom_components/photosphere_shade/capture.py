@@ -59,6 +59,29 @@ def photo_optics(data: dict) -> tuple[float, float, float]:
     return h, v, p
 
 
+_SOURCE_PATH_KEYS = {
+    SOURCE_PHOTOSPHERE: CONF_PHOTOSPHERE_PATH,
+    "north": CONF_PHOTO_NORTH,
+    "east": CONF_PHOTO_EAST,
+    "south": CONF_PHOTO_SOUTH,
+    "west": CONF_PHOTO_WEST,
+}
+
+
+def entry_slug(title: str) -> str:
+    """Filesystem-safe short name for uploaded images."""
+    raw = "".join(c.lower() if c.isalnum() else "_" for c in (title or ""))
+    raw = "_".join(part for part in raw.split("_") if part)
+    return raw[:40] or "viewpoint"
+
+
+def source_option_key(source_id: str) -> str:
+    key = _SOURCE_PATH_KEYS.get(source_id)
+    if key is None:
+        raise ValueError(f"unknown capture source {source_id}")
+    return key
+
+
 def list_sources(data: dict) -> list[CaptureSource]:
     specs: tuple[tuple[str, str, str, str | None, float | None], ...] = (
         (SOURCE_PHOTOSPHERE, "360 photosphere", "equirect", CONF_PHOTOSPHERE_PATH, None),
