@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 5 (`0.0.7`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Venetian motors can be **endpoints** (closed↔open) or **center-open** (closed-down / open / closed-up). Annotation UI is still Phase 6.
+**Status:** Phase 5 (`0.0.8`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Venetian motors can be **endpoints** (closed↔open) or **center-open** (closed-down / open / closed-up). Annotation UI is still Phase 6.
 
 Free HACS integration: blinds follow **this window’s real skyline** (ridge, trees, neighbor), not a flat-earth sunrise. Optional 360 photosphere or typed/DIY photos; MIT; images stay on the HA box.
 
@@ -76,7 +76,7 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.7)
+## Current entities (0.0.8)
 
 | Entity | Meaning |
 |--------|---------|

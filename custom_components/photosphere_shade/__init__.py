@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DEFAULT_OPTIONS, DOMAIN
 from .coordinator import PhotosphereShadeCoordinator
+from . import binary_sensor, image, select, sensor  # noqa: F401 — import off the event loop
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,16 +28,18 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.version < 4:
         hass.config_entries.async_update_entry(
             entry,
+            version=4,
             options={**DEFAULT_OPTIONS, **dict(entry.options)},
         )
-        entry.version = 4
         _LOGGER.info("Migrated %s to config version 4", entry.title)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Photosphere Shade from a config entry."""
-    Path(hass.config.path(DOMAIN)).mkdir(parents=True, exist_ok=True)
+    await hass.async_add_executor_job(
+        lambda: Path(hass.config.path(DOMAIN)).mkdir(parents=True, exist_ok=True)
+    )
 
     coordinator = PhotosphereShadeCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()

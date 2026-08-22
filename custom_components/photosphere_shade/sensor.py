@@ -11,7 +11,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, UnitOfAngle
+from homeassistant.const import DEGREE, PERCENTAGE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -43,7 +43,7 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
         key="solar_azimuth",
         translation_key="solar_azimuth",
         icon="mdi:sun-compass",
-        native_unit_of_measurement=UnitOfAngle.DEGREES,
+        native_unit_of_measurement=DEGREE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda snap: round(snap.solar.azimuth, 2),
@@ -52,7 +52,7 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
         key="solar_elevation",
         translation_key="solar_elevation",
         icon="mdi:sun-angle",
-        native_unit_of_measurement=UnitOfAngle.DEGREES,
+        native_unit_of_measurement=DEGREE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda snap: round(snap.solar.elevation, 2),
@@ -61,7 +61,7 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
         key="incidence_angle",
         translation_key="incidence_angle",
         icon="mdi:angle-acute",
-        native_unit_of_measurement=UnitOfAngle.DEGREES,
+        native_unit_of_measurement=DEGREE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda snap: round(snap.viewpoint.incidence, 2),

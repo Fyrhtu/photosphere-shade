@@ -299,17 +299,14 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
     ) -> PhotosphereShadeOptionsFlow:
-        return PhotosphereShadeOptionsFlow(config_entry)
+        return PhotosphereShadeOptionsFlow()
 
 
 class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
     """Edit calibration or cover without recreating the entry."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        self._entry = config_entry
-
     def _merged(self) -> dict[str, Any]:
-        return {**DEFAULT_OPTIONS, **dict(self._entry.options)}
+        return {**DEFAULT_OPTIONS, **dict(self.config_entry.options)}
 
     def _save(self, patch: dict[str, Any]) -> FlowResult:
         return self.async_create_entry(

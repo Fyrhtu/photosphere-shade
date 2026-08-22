@@ -4,7 +4,7 @@ from datetime import timedelta
 
 DOMAIN = "photosphere_shade"
 NAME = "Photosphere Shade"
-VERSION = "0.0.7"
+VERSION = "0.0.8"
 
 # Config entry keys
 CONF_NAME = "name"
