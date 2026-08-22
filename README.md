@@ -76,7 +76,7 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.4)
+## Current entities (0.0.5)
 
 | Entity | Meaning |
 |--------|---------|
