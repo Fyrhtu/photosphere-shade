@@ -40,6 +40,12 @@ class SemanticMapTests(unittest.TestCase):
         self.assertEqual(_pl.semantic_to_ha(100, True), 0)
         self.assertEqual(_pl.semantic_to_ha(25, True), 75)
 
+    def test_endpoints_custom_range(self) -> None:
+        s = _pl.VenetianSettings(tilt_closed=10, tilt_open=90)
+        self.assertAlmostEqual(_pl.semantic_to_ha(0, s), 10)
+        self.assertAlmostEqual(_pl.semantic_to_ha(100, s), 90)
+        self.assertAlmostEqual(_pl.semantic_to_ha(50, s), 50)
+
 
 class AutoCutTests(unittest.TestCase):
     def test_horizon_punch_closes(self) -> None:
@@ -93,6 +99,101 @@ class PlanTests(unittest.TestCase):
         s = _pl.VenetianSettings(auto_position=15)
         p = _pl.plan_venetian("auto", False, 10.0, s)
         self.assertEqual(p.recommended_position, 15)
+
+
+def _center(**kwargs: object) -> object:
+    defaults = dict(
+        tilt_layout=_pl.LAYOUT_CENTER_OPEN,
+        tilt_closed=0.0,
+        tilt_open=50.0,
+        tilt_closed_up=100.0,
+        block_side=_pl.BLOCK_DOWN,
+    )
+    defaults.update(kwargs)
+    return _pl.VenetianSettings(**defaults)
+
+
+class CenterOpenTests(unittest.TestCase):
+    def test_open_is_flat(self) -> None:
+        p = _pl.plan_venetian("open", True, 30.0, _center())
+        self.assertEqual(p.recommended_tilt, 100)
+        self.assertAlmostEqual(p.ha_tilt, 50.0)
+
+    def test_closed_down(self) -> None:
+        p = _pl.plan_venetian("closed", False, 10.0, _center())
+        self.assertEqual(p.recommended_tilt, 0)
+        self.assertAlmostEqual(p.ha_tilt, 0.0)
+        self.assertEqual(p.block_side, _pl.BLOCK_DOWN)
+        self.assertEqual(p.reason, "mode_closed_down")
+
+    def test_closed_up(self) -> None:
+        p = _pl.plan_venetian(
+            "closed", False, 10.0, _center(block_side=_pl.BLOCK_UP)
+        )
+        self.assertEqual(p.recommended_tilt, 0)
+        self.assertAlmostEqual(p.ha_tilt, 100.0)
+        self.assertEqual(p.block_side, _pl.BLOCK_UP)
+        self.assertEqual(p.reason, "mode_closed_up")
+
+    def test_auto_no_glare_goes_flat(self) -> None:
+        p = _pl.plan_venetian("auto", False, 30.0, _center())
+        self.assertEqual(p.recommended_tilt, 100)
+        self.assertAlmostEqual(p.ha_tilt, 50.0)
+        self.assertEqual(p.reason, "auto_open_view")
+
+    def test_glare_lerps_toward_closed_down(self) -> None:
+        s = _center()
+        # el=0 → semantic 0 → HA 0; el=90 → semantic 100 → HA 50; el=45 → 25
+        p0 = _pl.plan_venetian("auto", True, 0.0, s)
+        p45 = _pl.plan_venetian("auto", True, 45.0, s)
+        p90 = _pl.plan_venetian("auto", True, 90.0, s)
+        self.assertAlmostEqual(p0.ha_tilt, 0.0)
+        self.assertAlmostEqual(p45.ha_tilt, 25.0)
+        self.assertAlmostEqual(p90.ha_tilt, 50.0)
+        self.assertEqual(p0.reason, "auto_cut_beam_down")
+
+    def test_glare_lerps_toward_closed_up(self) -> None:
+        s = _center(block_side=_pl.BLOCK_UP)
+        p0 = _pl.plan_venetian("auto", True, 0.0, s)
+        p45 = _pl.plan_venetian("auto", True, 45.0, s)
+        p90 = _pl.plan_venetian("auto", True, 90.0, s)
+        self.assertAlmostEqual(p0.ha_tilt, 100.0)
+        self.assertAlmostEqual(p45.ha_tilt, 75.0)
+        self.assertAlmostEqual(p90.ha_tilt, 50.0)
+        self.assertEqual(p0.reason, "auto_cut_beam_up")
+
+    def test_sun_picks_up_when_low(self) -> None:
+        s = _center(block_side=_pl.BLOCK_SUN)
+        p = _pl.plan_venetian("auto", True, 10.0, s)
+        self.assertEqual(p.block_side, _pl.BLOCK_UP)
+        self.assertGreater(p.ha_tilt, 50.0)
+        self.assertEqual(p.reason, "auto_cut_beam_up")
+
+    def test_sun_picks_down_when_high(self) -> None:
+        s = _center(block_side=_pl.BLOCK_SUN)
+        p = _pl.plan_venetian("auto", True, 80.0, s)
+        self.assertEqual(p.block_side, _pl.BLOCK_DOWN)
+        self.assertLess(p.ha_tilt, 50.0)
+        self.assertEqual(p.reason, "auto_cut_beam_down")
+
+    def test_invert_ignored(self) -> None:
+        s = _center(tilt_invert=True)
+        p = _pl.plan_venetian("open", False, 0.0, s)
+        self.assertAlmostEqual(p.ha_tilt, 50.0)
+
+    def test_settings_from_mapping(self) -> None:
+        s = _pl.settings_from_mapping(
+            {
+                "tilt_layout": "center_open",
+                "tilt_closed": 0,
+                "tilt_open": 50,
+                "tilt_closed_up": 100,
+                "block_side": "sun",
+            }
+        )
+        self.assertTrue(s.center_open)
+        self.assertEqual(s.block_side, _pl.BLOCK_SUN)
+        self.assertAlmostEqual(s.tilt_open, 50)
 
 
 class HysteresisTests(unittest.TestCase):

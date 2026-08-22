@@ -2,6 +2,17 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Center-open venetian motors
+
+### D19: Three-stop tilt (closed-up / open / closed-down)
+
+**Decision:** Planner still thinks in semantic 0 = closed / 100 = open. Cover mapping is a **layout**:
+
+- `endpoints` (default) — `tilt_closed` and `tilt_open` are HA `tilt_position` ends; `tilt_invert` flips the result. Existing 0/100 installs unchanged.
+- `center_open` — open is in the middle of the motor range. `tilt_closed` = closed-down, `tilt_open` = flat, `tilt_closed_up` = closed-up (typical 0 / 50 / 100). Invert is ignored. `block_side` is `down`, `up`, or `sun` (close up below 45° elevation, down at/above 45°).
+
+**Why:** Many venetians (including the author’s) are not a two-end closed↔open slider. Forcing “open = 100” cannot represent flat-at-50. Auto still lerps from closed→open with elevation; `sun` picks which closed end so glare can drive toward 0 *or* 100.
+
 ## 2026-08-21 — Product: free HACS for “my skyline”
 
 ### D18: Mass product, three capture paths, one engine

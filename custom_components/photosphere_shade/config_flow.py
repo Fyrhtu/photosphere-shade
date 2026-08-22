@@ -12,7 +12,9 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
 from .const import (
+    BLOCK_SIDES,
     CONF_AUTO_POSITION,
+    CONF_BLOCK_SIDE,
     CONF_COVER,
     CONF_DROP_WHEN_CLOSED,
     CONF_FACADE_AZIMUTH,
@@ -25,9 +27,12 @@ from .const import (
     CONF_OCCLUSION_RANGES,
     CONF_RAISE_WHEN_OPEN,
     CONF_TILT_CLOSED,
+    CONF_TILT_CLOSED_UP,
     CONF_TILT_INVERT,
+    CONF_TILT_LAYOUT,
     CONF_TILT_OPEN,
     DEFAULT_AUTO_POSITION,
+    DEFAULT_BLOCK_SIDE,
     DEFAULT_DROP_WHEN_CLOSED,
     DEFAULT_FACADE_AZIMUTH,
     DEFAULT_HORIZON_ELEVATION,
@@ -39,12 +44,15 @@ from .const import (
     DEFAULT_OPTIONS,
     DEFAULT_RAISE_WHEN_OPEN,
     DEFAULT_TILT_CLOSED,
+    DEFAULT_TILT_CLOSED_UP,
     DEFAULT_TILT_INVERT,
+    DEFAULT_TILT_LAYOUT,
     DEFAULT_TILT_OPEN,
     CONF_PHOTOSPHERE_PATH,
     DEFAULT_PHOTOSPHERE_PATH,
     DOMAIN,
     NAME,
+    TILT_LAYOUTS,
 )
 from .viewpoint import parse_horizon_curve, parse_occlusion_ranges
 
@@ -97,6 +105,16 @@ def _cover_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 selector.EntitySelectorConfig(domain="cover")
             ),
             vol.Required(
+                CONF_TILT_LAYOUT,
+                default=d.get(CONF_TILT_LAYOUT, DEFAULT_TILT_LAYOUT),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(TILT_LAYOUTS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="tilt_layout",
+                )
+            ),
+            vol.Required(
                 CONF_TILT_INVERT,
                 default=bool(d.get(CONF_TILT_INVERT, DEFAULT_TILT_INVERT)),
             ): bool,
@@ -108,6 +126,20 @@ def _cover_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 CONF_TILT_OPEN,
                 default=d.get(CONF_TILT_OPEN, DEFAULT_TILT_OPEN),
             ): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Required(
+                CONF_TILT_CLOSED_UP,
+                default=d.get(CONF_TILT_CLOSED_UP, DEFAULT_TILT_CLOSED_UP),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Required(
+                CONF_BLOCK_SIDE,
+                default=d.get(CONF_BLOCK_SIDE, DEFAULT_BLOCK_SIDE),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(BLOCK_SIDES),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="block_side",
+                )
+            ),
             vol.Optional(
                 CONF_AUTO_POSITION,
                 default=d.get(CONF_AUTO_POSITION, DEFAULT_AUTO_POSITION),
@@ -174,11 +206,20 @@ def _clean_cover(user_input: dict[str, Any]) -> dict[str, Any]:
             float(auto_pos)
         except ValueError:
             auto_pos = ""
+    layout = str(user_input.get(CONF_TILT_LAYOUT, DEFAULT_TILT_LAYOUT) or DEFAULT_TILT_LAYOUT)
+    if layout not in TILT_LAYOUTS:
+        layout = DEFAULT_TILT_LAYOUT
+    block_side = str(user_input.get(CONF_BLOCK_SIDE, DEFAULT_BLOCK_SIDE) or DEFAULT_BLOCK_SIDE)
+    if block_side not in BLOCK_SIDES:
+        block_side = DEFAULT_BLOCK_SIDE
     return {
         CONF_COVER: cover,
+        CONF_TILT_LAYOUT: layout,
         CONF_TILT_INVERT: bool(user_input[CONF_TILT_INVERT]),
         CONF_TILT_CLOSED: float(user_input[CONF_TILT_CLOSED]),
         CONF_TILT_OPEN: float(user_input[CONF_TILT_OPEN]),
+        CONF_TILT_CLOSED_UP: float(user_input.get(CONF_TILT_CLOSED_UP, DEFAULT_TILT_CLOSED_UP)),
+        CONF_BLOCK_SIDE: block_side,
         CONF_AUTO_POSITION: auto_pos,
         CONF_DROP_WHEN_CLOSED: bool(user_input[CONF_DROP_WHEN_CLOSED]),
         CONF_RAISE_WHEN_OPEN: bool(user_input[CONF_RAISE_WHEN_OPEN]),

@@ -158,6 +158,7 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
             "mode": snap.mode,
             "plan_reason": snap.plan.reason,
             "ha_tilt": round(snap.plan.ha_tilt, 1),
+            "block_side": snap.plan.block_side,
             "writes": snap.plan.writes,
         }
         if snap.cover_entity_id:

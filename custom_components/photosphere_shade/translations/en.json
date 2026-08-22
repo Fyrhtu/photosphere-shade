@@ -13,17 +13,28 @@
       },
       "cover": {
         "title": "Venetian cover",
-        "description": "Optional. Link a tilt-capable cover. Semantic tilt: 0 = closed (block), 100 = open (view). Invert if your motor is backwards. Leave cover blank for sensors only.",
+        "description": "Optional. Link a tilt-capable cover. Leave cover blank for sensors only. Endpoints: closed at one end of 0–100, open at the other (invert if HA 0 is open). Center open: slats close both ways, flat in the middle — typical 0 closed-down, 50 open, 100 closed-up.",
         "data": {
           "cover": "Cover",
-          "tilt_invert": "Invert tilt (HA 0 = open)",
-          "tilt_closed": "Closed tilt (semantic %)",
-          "tilt_open": "Open tilt (semantic %)",
+          "tilt_layout": "Slat layout",
+          "tilt_invert": "Invert endpoints (HA 0 = open)",
+          "tilt_closed": "Closed / closed-down tilt %",
+          "tilt_open": "Open / flat tilt %",
+          "tilt_closed_up": "Closed-up tilt %",
+          "block_side": "Close toward",
           "auto_position": "Auto position (HA %, blank = tilt only)",
           "drop_when_closed": "Drop fully when mode is Closed",
           "raise_when_open": "Raise fully when mode is Open",
           "hysteresis": "Tilt hysteresis (%)",
           "min_dwell_s": "Minimum seconds between moves"
+        },
+        "data_description": {
+          "tilt_layout": "Endpoints: one closed end and one open end. Center open: 0 and 100 are both closed (down vs up); open is the middle.",
+          "tilt_invert": "Endpoints only. Ignored for center-open (set closed-down and closed-up instead).",
+          "tilt_closed": "Home Assistant tilt_position for fully closed. On center-open motors this is closed tilted downward.",
+          "tilt_open": "Home Assistant tilt_position for open/flat. Use 100 for endpoints, 50 for typical center-open.",
+          "tilt_closed_up": "Center-open only. Home Assistant tilt_position for closed tilted upward (often 100). Ignored for endpoints.",
+          "block_side": "Center-open only. Down = always close downward; Up = always close upward; Sun = close up when the sun is low, down when it is high."
         }
       },
       "viewpoint": {
@@ -52,6 +63,21 @@
     },
     "abort": {
       "already_configured": "A Photosphere Shade entry with this name already exists."
+    },
+    "selector": {
+      "tilt_layout": {
+        "options": {
+          "endpoints": "Endpoints (closed at one end, open at the other)",
+          "center_open": "Center open (closed-down / open / closed-up)"
+        }
+      },
+      "block_side": {
+        "options": {
+          "down": "Down (closed-down)",
+          "up": "Up (closed-up)",
+          "sun": "Sun (up when low, down when high)"
+        }
+      }
     }
   },
   "options": {
@@ -74,17 +100,28 @@
       },
       "cover": {
         "title": "Venetian cover",
-        "description": "Link a tilt-capable cover. Semantic tilt: 0 = closed, 100 = open. Invert if needed. Blank cover = sensors only.",
+        "description": "Link a tilt-capable cover. Endpoints: closed at one end, open at the other. Center open: 0 closed-down, 50 open, 100 closed-up. Blank cover = sensors only.",
         "data": {
           "cover": "Cover",
-          "tilt_invert": "Invert tilt (HA 0 = open)",
-          "tilt_closed": "Closed tilt (semantic %)",
-          "tilt_open": "Open tilt (semantic %)",
+          "tilt_layout": "Slat layout",
+          "tilt_invert": "Invert endpoints (HA 0 = open)",
+          "tilt_closed": "Closed / closed-down tilt %",
+          "tilt_open": "Open / flat tilt %",
+          "tilt_closed_up": "Closed-up tilt %",
+          "block_side": "Close toward",
           "auto_position": "Auto position (HA %, blank = tilt only)",
           "drop_when_closed": "Drop fully when mode is Closed",
           "raise_when_open": "Raise fully when mode is Open",
           "hysteresis": "Tilt hysteresis (%)",
           "min_dwell_s": "Minimum seconds between moves"
+        },
+        "data_description": {
+          "tilt_layout": "Endpoints: one closed end and one open end. Center open: 0 and 100 are both closed (down vs up); open is the middle.",
+          "tilt_invert": "Endpoints only. Ignored for center-open (set closed-down and closed-up instead).",
+          "tilt_closed": "Home Assistant tilt_position for fully closed. On center-open motors this is closed tilted downward.",
+          "tilt_open": "Home Assistant tilt_position for open/flat. Use 100 for endpoints, 50 for typical center-open.",
+          "tilt_closed_up": "Center-open only. Home Assistant tilt_position for closed tilted upward (often 100). Ignored for endpoints.",
+          "block_side": "Center-open only. Down = always close downward; Up = always close upward; Sun = close up when the sun is low, down when it is high."
         }
       },
       "viewpoint": {
@@ -109,6 +146,21 @@
     "error": {
       "invalid_occlusion": "Use comma-separated ranges like 120-160 or 350-20.",
       "invalid_horizon_curve": "Use azimuth:elevation samples like 90:25, 110:18."
+    },
+    "selector": {
+      "tilt_layout": {
+        "options": {
+          "endpoints": "Endpoints (closed at one end, open at the other)",
+          "center_open": "Center open (closed-down / open / closed-up)"
+        }
+      },
+      "block_side": {
+        "options": {
+          "down": "Down (closed-down)",
+          "up": "Up (closed-up)",
+          "sun": "Sun (up when low, down when high)"
+        }
+      }
     }
   },
   "entity": {

@@ -44,14 +44,14 @@ Phased so early value does not wait on a full photosphere editor.
 ## Phase 4 — Venetian cover control + modes
 
 - [x] Link `cover` entities that support **tilt**  
-- [x] Config: tilt invert, closed/open tilt endpoints, optional fixed position while auto  
+- [x] Config: tilt invert, closed/open tilt endpoints, **center-open** (closed-down / open / closed-up), optional fixed position while auto  
 - [x] `select` mode: closed / open / auto / manual (restored across restarts)  
 - [x] **Venetian planner** with hysteresis + min dwell → `set_cover_tilt_position`  
 - [x] Sensors: recommended_tilt (primary), recommended_position (secondary)  
 
 **Exit:** one real venetian blind tracks auto tilt strategy without thrashing.
 
-Semantic tilt: 0 = closed / block, 100 = open / view. Invert maps onto motors that disagree. Auto+glare cuts the beam using sun elevation (horizon punch → closed; high sun → more open). No glare → open view. Manual still *shows* the recommendation but does not write.
+Semantic tilt: 0 = closed / block, 100 = open / view. Endpoints layout maps that onto HA 0–100 (invert if the motor is backwards). Center-open layout maps onto three HA stops (typical 0 closed-down, 50 flat, 100 closed-up); `block_side` chooses which closed end, including `sun` (up when low, down when high). Auto+glare cuts the beam using sun elevation (horizon punch → closed; high sun → more open). No glare → open view. Manual still *shows* the recommendation but does not write.
 
 ## Phase 5 — Photosphere assets (current)
 

@@ -152,7 +152,7 @@ Profiles (later, after venetian is solid):
 | Sun elevation + facade incidence | Geometric slat angle to shade |
 | `sun_in_open_sky` | Whether to shade at all |
 | Slat width / spacing (optional advanced) | More accurate cut-off angle; start with simpler incidence→tilt map |
-| Cover tilt range & invert flag | HA covers disagree on 0 = open vs closed — config must allow invert |
+| Cover tilt range, layout & invert | Endpoints: HA 0/100 closed↔open, optional invert. Center-open: HA 0 closed-down, 50 open, 100 closed-up; `block_side` picks which closed end |
 
 ## Modes
 

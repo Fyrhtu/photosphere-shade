@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 5 (`0.0.6`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Annotation UI is still Phase 6.
+**Status:** Phase 5 (`0.0.7`) — photosphere mapping plus a **horizon curve** (ridgeline vs azimuth) so local sunrise can be later than astronomical. Venetian motors can be **endpoints** (closed↔open) or **center-open** (closed-down / open / closed-up). Annotation UI is still Phase 6.
 
 Free HACS integration: blinds follow **this window’s real skyline** (ridge, trees, neighbor), not a flat-earth sunrise. Optional 360 photosphere or typed/DIY photos; MIT; images stay on the HA box.
 
@@ -76,7 +76,7 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.5)
+## Current entities (0.0.7)
 
 | Entity | Meaning |
 |--------|---------|
@@ -96,7 +96,14 @@ Location comes from **Settings → System → General** (HA home lat/lon). Facad
 
 **Incidence:** 0° = sun on the horizon punching straight at the glass. >90° = sun behind the house.
 
-**Cover:** link a tilt-capable `cover.*` in the config flow (or Configure → Venetian cover). Invert tilt if 0 is open on your motor. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
+**Cover:** link a tilt-capable `cover.*` in the config flow (or Configure → Venetian cover). Two slat layouts:
+
+| Layout | Typical HA `tilt_position` | When to use |
+|--------|----------------------------|-------------|
+| **Endpoints** | 0 closed, 100 open (or invert) | Motor has one closed end and one open end |
+| **Center open** | 0 closed-down, 50 flat/open, 100 closed-up | Slats close both ways; open is in the middle |
+
+On center-open, **Close toward** is down, up, or **sun** (close up when the sun is low, down when it is high). Invert is endpoints-only. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
 
 **Photosphere:** copy an equirectangular JPEG to `/config/photosphere_shade/kitchen.jpg` on the HA host, then **Configure → Photosphere image path** → `photosphere_shade/kitchen.jpg`. Site north is the left edge; use **north offset** if the capture isn’t lined up. The image entity shows a yellow reticle at the sun.
 
