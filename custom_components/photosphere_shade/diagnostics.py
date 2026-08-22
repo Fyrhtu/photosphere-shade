@@ -45,6 +45,9 @@ async def async_get_config_entry_diagnostics(
                 "calculated_at": snap.calculated_at.isoformat(),
                 "solar": asdict(snap.solar),
                 "viewpoint": asdict(snap.viewpoint),
+                "plan": asdict(snap.plan),
+                "mode": snap.mode,
+                "cover_entity_id": snap.cover_entity_id,
                 "calibration": {
                     "facade_azimuth": snap.viewpoint_config.facade_azimuth,
                     "horizon_elevation": snap.viewpoint_config.horizon_elevation,

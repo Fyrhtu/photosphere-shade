@@ -9,17 +9,36 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers import selector
 
 from .const import (
+    CONF_AUTO_POSITION,
+    CONF_COVER,
+    CONF_DROP_WHEN_CLOSED,
     CONF_FACADE_AZIMUTH,
     CONF_HORIZON_ELEVATION,
+    CONF_HYSTERESIS,
+    CONF_MIN_DWELL_S,
     CONF_NAME,
     CONF_NORTH_OFFSET,
     CONF_OCCLUSION_RANGES,
+    CONF_RAISE_WHEN_OPEN,
+    CONF_TILT_CLOSED,
+    CONF_TILT_INVERT,
+    CONF_TILT_OPEN,
+    DEFAULT_AUTO_POSITION,
+    DEFAULT_DROP_WHEN_CLOSED,
     DEFAULT_FACADE_AZIMUTH,
     DEFAULT_HORIZON_ELEVATION,
+    DEFAULT_HYSTERESIS,
+    DEFAULT_MIN_DWELL_S,
     DEFAULT_NORTH_OFFSET,
     DEFAULT_OCCLUSION_RANGES,
+    DEFAULT_OPTIONS,
+    DEFAULT_RAISE_WHEN_OPEN,
+    DEFAULT_TILT_CLOSED,
+    DEFAULT_TILT_INVERT,
+    DEFAULT_TILT_OPEN,
     DOMAIN,
     NAME,
 )
@@ -56,6 +75,55 @@ def _viewpoint_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
+def _cover_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    d = defaults or {}
+    cover = d.get(CONF_COVER) or None
+    cover_key: Any
+    if cover:
+        cover_key = vol.Optional(CONF_COVER, default=cover)
+    else:
+        cover_key = vol.Optional(CONF_COVER)
+    return vol.Schema(
+        {
+            cover_key: selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="cover")
+            ),
+            vol.Required(
+                CONF_TILT_INVERT,
+                default=bool(d.get(CONF_TILT_INVERT, DEFAULT_TILT_INVERT)),
+            ): bool,
+            vol.Required(
+                CONF_TILT_CLOSED,
+                default=d.get(CONF_TILT_CLOSED, DEFAULT_TILT_CLOSED),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Required(
+                CONF_TILT_OPEN,
+                default=d.get(CONF_TILT_OPEN, DEFAULT_TILT_OPEN),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=100)),
+            vol.Optional(
+                CONF_AUTO_POSITION,
+                default=d.get(CONF_AUTO_POSITION, DEFAULT_AUTO_POSITION),
+            ): str,
+            vol.Required(
+                CONF_DROP_WHEN_CLOSED,
+                default=bool(d.get(CONF_DROP_WHEN_CLOSED, DEFAULT_DROP_WHEN_CLOSED)),
+            ): bool,
+            vol.Required(
+                CONF_RAISE_WHEN_OPEN,
+                default=bool(d.get(CONF_RAISE_WHEN_OPEN, DEFAULT_RAISE_WHEN_OPEN)),
+            ): bool,
+            vol.Required(
+                CONF_HYSTERESIS,
+                default=d.get(CONF_HYSTERESIS, DEFAULT_HYSTERESIS),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=50)),
+            vol.Required(
+                CONF_MIN_DWELL_S,
+                default=d.get(CONF_MIN_DWELL_S, DEFAULT_MIN_DWELL_S),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=3600)),
+        }
+    )
+
+
 def _validate_name(user_input: dict[str, Any]) -> dict[str, str]:
     name = (user_input.get(CONF_NAME) or "").strip()
     if not name:
@@ -71,13 +139,49 @@ def _validate_viewpoint(user_input: dict[str, Any]) -> dict[str, str]:
     return {}
 
 
+def _clean_viewpoint(user_input: dict[str, Any]) -> dict[str, Any]:
+    return {
+        CONF_FACADE_AZIMUTH: float(user_input[CONF_FACADE_AZIMUTH]),
+        CONF_HORIZON_ELEVATION: float(user_input[CONF_HORIZON_ELEVATION]),
+        CONF_NORTH_OFFSET: float(user_input[CONF_NORTH_OFFSET]),
+        CONF_OCCLUSION_RANGES: (user_input.get(CONF_OCCLUSION_RANGES) or "").strip(),
+    }
+
+
+def _clean_cover(user_input: dict[str, Any]) -> dict[str, Any]:
+    cover = user_input.get(CONF_COVER) or ""
+    if isinstance(cover, list):
+        cover = cover[0] if cover else ""
+    auto_pos = user_input.get(CONF_AUTO_POSITION)
+    if auto_pos is None:
+        auto_pos = ""
+    auto_pos = str(auto_pos).strip()
+    if auto_pos:
+        try:
+            float(auto_pos)
+        except ValueError:
+            auto_pos = ""
+    return {
+        CONF_COVER: cover,
+        CONF_TILT_INVERT: bool(user_input[CONF_TILT_INVERT]),
+        CONF_TILT_CLOSED: float(user_input[CONF_TILT_CLOSED]),
+        CONF_TILT_OPEN: float(user_input[CONF_TILT_OPEN]),
+        CONF_AUTO_POSITION: auto_pos,
+        CONF_DROP_WHEN_CLOSED: bool(user_input[CONF_DROP_WHEN_CLOSED]),
+        CONF_RAISE_WHEN_OPEN: bool(user_input[CONF_RAISE_WHEN_OPEN]),
+        CONF_HYSTERESIS: float(user_input[CONF_HYSTERESIS]),
+        CONF_MIN_DWELL_S: float(user_input[CONF_MIN_DWELL_S]),
+    }
+
+
 class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Photosphere Shade."""
 
-    VERSION = 2
+    VERSION = 3
 
     def __init__(self) -> None:
         self._name: str = NAME
+        self._viewpoint: dict[str, Any] = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -110,24 +214,30 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             errors = _validate_viewpoint(user_input)
             if not errors:
-                occ = (user_input.get(CONF_OCCLUSION_RANGES) or "").strip()
-                return self.async_create_entry(
-                    title=self._name,
-                    data={CONF_NAME: self._name},
-                    options={
-                        CONF_FACADE_AZIMUTH: float(user_input[CONF_FACADE_AZIMUTH]),
-                        CONF_HORIZON_ELEVATION: float(
-                            user_input[CONF_HORIZON_ELEVATION]
-                        ),
-                        CONF_NORTH_OFFSET: float(user_input[CONF_NORTH_OFFSET]),
-                        CONF_OCCLUSION_RANGES: occ,
-                    },
-                )
+                self._viewpoint = _clean_viewpoint(user_input)
+                return await self.async_step_cover()
 
         return self.async_show_form(
             step_id="viewpoint",
             data_schema=_viewpoint_schema(),
             errors=errors,
+        )
+
+    async def async_step_cover(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Optional venetian cover + tilt mapping."""
+        if user_input is not None:
+            cover = _clean_cover(user_input)
+            return self.async_create_entry(
+                title=self._name,
+                data={CONF_NAME: self._name},
+                options={**DEFAULT_OPTIONS, **self._viewpoint, **cover},
+            )
+
+        return self.async_show_form(
+            step_id="cover",
+            data_schema=_cover_schema(),
         )
 
     @staticmethod
@@ -139,35 +249,48 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
-    """Edit numeric calibration without recreating the entry."""
+    """Edit calibration or cover without recreating the entry."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._entry = config_entry
 
+    def _merged(self) -> dict[str, Any]:
+        return {**DEFAULT_OPTIONS, **dict(self._entry.options)}
+
+    def _save(self, patch: dict[str, Any]) -> FlowResult:
+        return self.async_create_entry(
+            title="",
+            data={**self._merged(), **patch},
+        )
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        errors: dict[str, str] = {}
-        merged = {**self._entry.data, **self._entry.options}
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["viewpoint", "cover"],
+        )
 
+    async def async_step_viewpoint(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
             errors = _validate_viewpoint(user_input)
             if not errors:
-                occ = (user_input.get(CONF_OCCLUSION_RANGES) or "").strip()
-                return self.async_create_entry(
-                    title="",
-                    data={
-                        CONF_FACADE_AZIMUTH: float(user_input[CONF_FACADE_AZIMUTH]),
-                        CONF_HORIZON_ELEVATION: float(
-                            user_input[CONF_HORIZON_ELEVATION]
-                        ),
-                        CONF_NORTH_OFFSET: float(user_input[CONF_NORTH_OFFSET]),
-                        CONF_OCCLUSION_RANGES: occ,
-                    },
-                )
-
+                return self._save(_clean_viewpoint(user_input))
         return self.async_show_form(
-            step_id="init",
-            data_schema=_viewpoint_schema(merged),
+            step_id="viewpoint",
+            data_schema=_viewpoint_schema(self._merged()),
             errors=errors,
+        )
+
+    async def async_step_cover(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        if user_input is not None:
+            return self._save(_clean_cover(user_input))
+        return self.async_show_form(
+            step_id="cover",
+            data_schema=_cover_schema(self._merged()),
         )

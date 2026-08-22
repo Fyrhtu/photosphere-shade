@@ -8,39 +8,27 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import (
-    CONF_FACADE_AZIMUTH,
-    CONF_HORIZON_ELEVATION,
-    CONF_NORTH_OFFSET,
-    CONF_OCCLUSION_RANGES,
-    DEFAULT_FACADE_AZIMUTH,
-    DEFAULT_HORIZON_ELEVATION,
-    DEFAULT_NORTH_OFFSET,
-    DEFAULT_OCCLUSION_RANGES,
-    DOMAIN,
-)
+from .const import DEFAULT_OPTIONS, DOMAIN
 from .coordinator import PhotosphereShadeCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+]
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate 0.0.2 name-only entries to viewpoint options."""
-    if entry.version < 2:
+    """Migrate older config entries forward."""
+    if entry.version < 3:
         hass.config_entries.async_update_entry(
             entry,
-            options={
-                CONF_FACADE_AZIMUTH: DEFAULT_FACADE_AZIMUTH,
-                CONF_HORIZON_ELEVATION: DEFAULT_HORIZON_ELEVATION,
-                CONF_NORTH_OFFSET: DEFAULT_NORTH_OFFSET,
-                CONF_OCCLUSION_RANGES: DEFAULT_OCCLUSION_RANGES,
-                **dict(entry.options),
-            },
+            options={**DEFAULT_OPTIONS, **dict(entry.options)},
         )
-        entry.version = 2
-        _LOGGER.info("Migrated %s to config version 2 (viewpoint options)", entry.title)
+        entry.version = 3
+        _LOGGER.info("Migrated %s to config version 3", entry.title)
     return True
 
 

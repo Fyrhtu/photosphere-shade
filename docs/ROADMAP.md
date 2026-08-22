@@ -31,7 +31,7 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** dashboard shows live sun angles without any images.
 
-## Phase 3 — Viewpoint model + numeric calibration (current)
+## Phase 3 — Viewpoint model + numeric calibration
 
 - [x] Config entry: viewpoint name, facade azimuth, horizon elevation, north offset  
 - [x] Optional occlusion as list of azimuth ranges (`120-160, 350-20`)  
@@ -41,15 +41,17 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** believable glare boolean for a real window using hand-entered geometry.
 
-## Phase 4 — Venetian cover control + modes
+## Phase 4 — Venetian cover control + modes (current)
 
-- [ ] Link `cover` entities that support **tilt**  
-- [ ] Config: tilt invert, closed/open tilt endpoints, optional fixed position while auto  
-- [ ] `select` mode: closed / open / auto / manual  
-- [ ] **Venetian planner** with hysteresis → primarily `set_cover_tilt_position`  
-- [ ] Sensors: recommended_tilt (primary), recommended_position (secondary)  
+- [x] Link `cover` entities that support **tilt**  
+- [x] Config: tilt invert, closed/open tilt endpoints, optional fixed position while auto  
+- [x] `select` mode: closed / open / auto / manual (restored across restarts)  
+- [x] **Venetian planner** with hysteresis + min dwell → `set_cover_tilt_position`  
+- [x] Sensors: recommended_tilt (primary), recommended_position (secondary)  
 
 **Exit:** one real venetian blind tracks auto tilt strategy without thrashing.
+
+Semantic tilt: 0 = closed / block, 100 = open / view. Invert maps onto motors that disagree. Auto+glare cuts the beam using sun elevation (horizon punch → closed; high sun → more open). No glare → open view. Manual still *shows* the recommendation but does not write.
 
 ## Phase 5 — Photosphere assets
 

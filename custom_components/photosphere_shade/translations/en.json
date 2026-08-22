@@ -11,6 +11,21 @@
           "name": "Display name (e.g. Kitchen south window)."
         }
       },
+      "cover": {
+        "title": "Venetian cover",
+        "description": "Optional. Link a tilt-capable cover. Semantic tilt: 0 = closed (block), 100 = open (view). Invert if your motor is backwards. Leave cover blank for sensors only.",
+        "data": {
+          "cover": "Cover",
+          "tilt_invert": "Invert tilt (HA 0 = open)",
+          "tilt_closed": "Closed tilt (semantic %)",
+          "tilt_open": "Open tilt (semantic %)",
+          "auto_position": "Auto position (HA %, blank = tilt only)",
+          "drop_when_closed": "Drop fully when mode is Closed",
+          "raise_when_open": "Raise fully when mode is Open",
+          "hysteresis": "Tilt hysteresis (%)",
+          "min_dwell_s": "Minimum seconds between moves"
+        }
+      },
       "viewpoint": {
         "title": "Numeric calibration",
         "description": "No photosphere yet — hand-entered geometry. 0° is north, 90° east, 180° south, 270° west.",
@@ -39,6 +54,29 @@
   "options": {
     "step": {
       "init": {
+        "title": "Photosphere Shade",
+        "description": "What do you want to change?",
+        "menu_options": {
+          "viewpoint": "Numeric calibration (facade / horizon / occlusion)",
+          "cover": "Venetian cover and motor mapping"
+        }
+      },
+      "cover": {
+        "title": "Venetian cover",
+        "description": "Link a tilt-capable cover. Semantic tilt: 0 = closed, 100 = open. Invert if needed. Blank cover = sensors only.",
+        "data": {
+          "cover": "Cover",
+          "tilt_invert": "Invert tilt (HA 0 = open)",
+          "tilt_closed": "Closed tilt (semantic %)",
+          "tilt_open": "Open tilt (semantic %)",
+          "auto_position": "Auto position (HA %, blank = tilt only)",
+          "drop_when_closed": "Drop fully when mode is Closed",
+          "raise_when_open": "Raise fully when mode is Open",
+          "hysteresis": "Tilt hysteresis (%)",
+          "min_dwell_s": "Minimum seconds between moves"
+        }
+      },
+      "viewpoint": {
         "title": "Numeric calibration",
         "description": "Update facade, horizon, north offset, and occlusion. 0° is north.",
         "data": {
@@ -69,6 +107,23 @@
       },
       "incidence_angle": {
         "name": "Incidence angle"
+      },
+      "recommended_tilt": {
+        "name": "Recommended tilt"
+      },
+      "recommended_position": {
+        "name": "Recommended position"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "closed": "Closed",
+          "open": "Open",
+          "auto": "Auto",
+          "manual": "Manual"
+        }
       }
     },
     "binary_sensor": {

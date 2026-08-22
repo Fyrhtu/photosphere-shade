@@ -2,6 +2,20 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Phase 4 venetian planner
+
+### D14: Semantic tilt 0 = closed, invert for backwards motors
+
+**Decision:** Planner thinks in semantic percent (0 closed / 100 open). `tilt_invert` flips that onto HA `tilt_position`. Default hysteresis 8% and 300s dwell; mode changes bypass dwell.
+
+**Why:** Cover integrations disagree on which end is 0. Chatter would kill motors.
+
+### D15: Auto cut-beam maps elevation onto tilt
+
+**Decision:** When `glare_risk` and mode is auto, semantic tilt goes from closed at 0° elevation to open at 90°. No glare → open. Position is optional (`auto_position`); closed mode drops (HA position 0) by default.
+
+**Why:** Classic “cut the sun, keep the sky” without slat-geometry config yet.
+
 ## 2026-08-21 — Phase 3 numeric viewpoint
 
 ### D12: Vertical-window incidence, 0° = sun dead-on the glass

@@ -2,11 +2,11 @@
 
 Home Assistant custom component domain for Photosphere Shade.
 
-## Current (0.0.3)
+## Current (0.0.4)
 
-- Config flow: name + numeric viewpoint (facade azimuth, horizon, north offset, occlusion ranges)
-- Platforms: `sensor` (azimuth, elevation, incidence), `binary_sensor` (horizon, open sky, glare)
-- Solar math: NOAA in `solar.py`; viewpoint math in `viewpoint.py`
+- Config flow: name + numeric viewpoint + optional venetian cover
+- Platforms: `sensor`, `binary_sensor`, `select` (mode)
+- Planner: `planner.py` (semantic tilt, invert, hysteresis, dwell)
 
 ## Install (dev)
 

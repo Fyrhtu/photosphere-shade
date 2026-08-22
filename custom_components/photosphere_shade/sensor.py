@@ -11,7 +11,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfAngle
+from homeassistant.const import PERCENTAGE, UnitOfAngle
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -35,7 +35,7 @@ PARALLEL_UPDATES = 0
 class PhotosphereShadeSensorEntityDescription(SensorEntityDescription):
     """Sensor with a snapshot → value extractor."""
 
-    value_fn: Callable[[ShadeSnapshot], float]
+    value_fn: Callable[[ShadeSnapshot], float | None]
 
 
 SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
@@ -65,6 +65,28 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda snap: round(snap.viewpoint.incidence, 2),
+    ),
+    PhotosphereShadeSensorEntityDescription(
+        key="recommended_tilt",
+        translation_key="recommended_tilt",
+        icon="mdi:blinds-horizontal",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda snap: round(snap.plan.recommended_tilt, 1),
+    ),
+    PhotosphereShadeSensorEntityDescription(
+        key="recommended_position",
+        translation_key="recommended_position",
+        icon="mdi:window-shutter",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda snap: (
+            None
+            if snap.plan.recommended_position is None
+            else round(snap.plan.recommended_position, 1)
+        ),
     ),
 )
 
@@ -97,17 +119,11 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
         self.entity_description = description
 
     @property
-    def native_value(self) -> float | None:
-        if self.coordinator.data is None:
-            return None
-        return self.entity_description.value_fn(self.coordinator.data)
-
-    @property
-    def extra_state_attributes(self) -> dict[str, float | str] | None:
+    def extra_state_attributes(self) -> dict[str, float | str | bool] | None:
         snap = self.coordinator.data
         if snap is None:
             return None
-        return {
+        attrs: dict[str, float | str | bool] = {
             ATTR_LATITUDE: snap.latitude,
             ATTR_LONGITUDE: snap.longitude,
             ATTR_DECLINATION: round(snap.solar.declination, 3),
@@ -118,4 +134,17 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
             "site_azimuth": round(snap.viewpoint.site_azimuth, 2),
             "facade_azimuth": snap.viewpoint_config.facade_azimuth,
             "in_front": snap.viewpoint.in_front,
+            "mode": snap.mode,
+            "plan_reason": snap.plan.reason,
+            "ha_tilt": round(snap.plan.ha_tilt, 1),
+            "writes": snap.plan.writes,
         }
+        if snap.cover_entity_id:
+            attrs["cover_entity_id"] = snap.cover_entity_id
+        return attrs
+
+    @property
+    def native_value(self) -> float | None:
+        if self.coordinator.data is None:
+            return None
+        return self.entity_description.value_fn(self.coordinator.data)

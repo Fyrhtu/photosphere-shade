@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 3 (`0.0.3`) — live solar az/el plus numeric viewpoint: facade incidence, sun-in-open-sky, glare risk. No photospheres or cover control yet.
+**Status:** Phase 4 (`0.0.4`) — numeric viewpoint plus venetian planner: mode select, recommended tilt/position, optional writes to a linked tilt cover with hysteresis. No photospheres yet.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 
@@ -76,7 +76,7 @@ photosphere-shade/
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system outline  
 3. [docs/ROADMAP.md](docs/ROADMAP.md) — what we build first  
 
-## Current entities (0.0.3)
+## Current entities (0.0.4)
 
 | Entity | Meaning |
 |--------|---------|
@@ -86,22 +86,27 @@ photosphere-shade/
 | `binary_sensor.*_sun_above_horizon` | On when apparent elevation > 0° |
 | `binary_sensor.*_sun_in_open_sky` | Above local horizon and not in an occlusion azimuth range |
 | `binary_sensor.*_glare_risk` | Open sky, in front of the facade, direct-beam band |
+| `sensor.*_recommended_tilt` | Semantic % (0 = closed, 100 = open) |
+| `sensor.*_recommended_position` | HA cover position % if the planner wants one |
+| `select.*_mode` | closed / open / auto / manual |
 
 Location comes from **Settings → System → General** (HA home lat/lon). Facade/horizon/occlusion are set in the config flow (and **Configure** afterward). Recalculated every minute.
 
 **Incidence:** 0° = sun on the horizon punching straight at the glass. >90° = sun behind the house.
 
+**Cover:** link a tilt-capable `cover.*` in the config flow (or Configure → Venetian cover). Invert tilt if 0 is open on your motor. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
+
 ## Tests
 
 ```bash
-PYTHONPATH=. python3 -m unittest tests.test_solar tests.test_viewpoint -v
+PYTHONPATH=. python3 -m unittest tests.test_solar tests.test_viewpoint tests.test_planner -v
 ```
 
 ## Explicitly not in this release
 
 - Photosphere upload / annotation UI  
-- Facade / occlusion / glare sensors (Phase 3)  
-- Venetian cover control and modes (Phase 4)  
+- Slat-geometry (width/gap) refinements  
+- Weather/cloud factor  
 
 ## Working name / domain
 

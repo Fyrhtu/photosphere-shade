@@ -1,6 +1,6 @@
 # Architecture (outline)
 
-Status: Phase 3 implemented — NOAA solar + numeric viewpoint (incidence, open sky, glare). Photosphere images and cover planner still later.
+Status: Phase 4 implemented — numeric viewpoint + venetian planner (mode select, hysteresis, optional cover writes). Photosphere images still later.
 
 ## Packaging decision
 
