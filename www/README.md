@@ -1,9 +1,13 @@
-# Frontend assets (future)
+# Photosphere files
 
-Intended home for:
+Phase 6 will host a viewer here. **Phase 5** does not use this folder on the HA host.
 
-- Photosphere viewer
-- Cardinal / horizon annotation UI
-- Optional Lovelace card or HA panel static files
+On the Home Assistant machine, copy an equirectangular JPEG/PNG to:
 
-Not started in the prep pass.
+```text
+/config/photosphere_shade/kitchen.jpg
+```
+
+Then in the integration: **Configure → Photosphere image path** → `photosphere_shade/kitchen.jpg`.
+
+Convention: site azimuth 0° (after north offset) is the **left edge**; zenith is the **top**; horizon is halfway down.

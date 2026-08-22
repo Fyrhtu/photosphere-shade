@@ -39,6 +39,8 @@ from .const import (
     DEFAULT_TILT_CLOSED,
     DEFAULT_TILT_INVERT,
     DEFAULT_TILT_OPEN,
+    CONF_PHOTOSPHERE_PATH,
+    DEFAULT_PHOTOSPHERE_PATH,
     DOMAIN,
     NAME,
 )
@@ -177,7 +179,7 @@ def _clean_cover(user_input: dict[str, Any]) -> dict[str, Any]:
 class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Photosphere Shade."""
 
-    VERSION = 3
+    VERSION = 4
 
     def __init__(self) -> None:
         self._name: str = NAME
@@ -268,7 +270,28 @@ class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
     ) -> FlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=["viewpoint", "cover"],
+            menu_options=["viewpoint", "cover", "photosphere"],
+        )
+
+    async def async_step_photosphere(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            path = (user_input.get(CONF_PHOTOSPHERE_PATH) or "").strip()
+            return self._save({CONF_PHOTOSPHERE_PATH: path})
+        d = self._merged()
+        return self.async_show_form(
+            step_id="photosphere",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_PHOTOSPHERE_PATH,
+                        default=d.get(CONF_PHOTOSPHERE_PATH, DEFAULT_PHOTOSPHERE_PATH),
+                    ): str,
+                }
+            ),
+            errors=errors,
         )
 
     async def async_step_viewpoint(

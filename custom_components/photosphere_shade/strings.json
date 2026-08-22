@@ -58,7 +58,15 @@
         "description": "What do you want to change?",
         "menu_options": {
           "viewpoint": "Numeric calibration (facade / horizon / occlusion)",
-          "cover": "Venetian cover and motor mapping"
+          "cover": "Venetian cover and motor mapping",
+          "photosphere": "Photosphere image path"
+        }
+      },
+      "photosphere": {
+        "title": "Photosphere",
+        "description": "Equirectangular JPEG/PNG under /config (or media). Example: photosphere_shade/kitchen.jpg after you copy the file into that folder. Site azimuth 0° is the left edge; zenith is the top. Tune north offset in calibration if north is not at column 0. Leave blank for numbers-only.",
+        "data": {
+          "photosphere_path": "Image path"
         }
       },
       "cover": {
@@ -113,6 +121,17 @@
       },
       "recommended_position": {
         "name": "Recommended position"
+      },
+      "sun_sphere_u": {
+        "name": "Sun on sphere U"
+      },
+      "sun_sphere_v": {
+        "name": "Sun on sphere V"
+      }
+    },
+    "image": {
+      "photosphere": {
+        "name": "Photosphere"
       }
     },
     "select": {

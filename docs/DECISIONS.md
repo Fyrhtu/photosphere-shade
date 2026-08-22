@@ -2,6 +2,14 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-08-21 — Phase 5 photosphere mapping
+
+### D16: Equirectangular, site-north at column 0
+
+**Decision:** After `north_offset`, site azimuth 0° is the left edge of the image, clockwise to the right. Elevation +90° is the top row, −90° the bottom. User drops a JPEG/PNG under `/config` (typically `photosphere_shade/<name>.jpg`); no annotation UI yet — rotate with north offset if the capture heading is not north-at-left.
+
+**Why:** Matches the existing numeric north_offset; Google Photo Sphere “forward at center” is a Phase 6 calibration job.
+
 ## 2026-08-21 — Phase 4 venetian planner
 
 ### D14: Semantic tilt 0 = closed, invert for backwards motors

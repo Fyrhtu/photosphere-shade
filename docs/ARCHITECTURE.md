@@ -1,6 +1,6 @@
 # Architecture (outline)
 
-Status: Phase 4 implemented — numeric viewpoint + venetian planner (mode select, hysteresis, optional cover writes). Photosphere images still later.
+Status: Phase 5 implemented — numeric viewpoint, venetian planner, equirectangular sun mapping + debug image. Annotation UI is Phase 6.
 
 ## Packaging decision
 

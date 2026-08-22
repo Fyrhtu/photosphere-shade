@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 import logging
+from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -13,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_COVER,
+    CONF_PHOTOSPHERE_PATH,
     DEFAULT_OPTIONS,
     DOMAIN,
     MODE_AUTO,
@@ -20,8 +22,10 @@ from .const import (
     NAME,
     UPDATE_INTERVAL,
 )
+from .photosphere import image_size, render_debug_jpeg, resolve_under_roots
 from .planner import VenetianPlan, plan_venetian, settings_from_mapping, should_command_tilt
 from .solar import SolarPosition, solar_position
+from .sphere import sun_to_uv, uv_to_pixel
 from .viewpoint import ViewpointAssessment, ViewpointConfig, assess_viewpoint, viewpoint_from_mapping
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,8 +43,23 @@ class ShadeSnapshot:
     cover_entity_id: str
     latitude: float
     longitude: float
+    sphere: SphereProjection
     elevation_m: float
     calculated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class SphereProjection:
+    """Sun location on the stored equirectangular image, if any."""
+
+    u: float | None
+    v: float | None
+    pixel_x: int | None
+    pixel_y: int | None
+    width: int | None
+    height: int | None
+    path: str | None
+    error: str | None
 
 
 class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
@@ -58,6 +77,8 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
         self._last_ha_tilt: float | None = None
         self._last_write: datetime | None = None
         self._force_write = False
+        self.debug_jpeg: bytes | None = None
+        self._debug_key: tuple | None = None
 
     def merged_options(self) -> dict:
         return {**DEFAULT_OPTIONS, **dict(self.entry.data), **dict(self.entry.options)}
@@ -143,6 +164,7 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
             raise UpdateFailed(f"Solar/viewpoint calculation failed: {err}") from err
         cover_id = str(merged.get(CONF_COVER) or "")
         await self._apply_plan(plan, cover_id, settings, when)
+        sphere = await self._project_sphere(merged, view.site_azimuth, solar.elevation)
         _LOGGER.debug(
             "%s az=%.2f el=%.2f inc=%.1f glare=%s mode=%s tilt=%s reason=%s",
             DOMAIN,
@@ -163,6 +185,51 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
             cover_entity_id=cover_id,
             latitude=lat,
             longitude=lon,
+            sphere=sphere,
             elevation_m=elevation_m,
             calculated_at=when,
         )
+
+    def _allowed_roots(self) -> list[Path]:
+        roots = [Path(self.hass.config.config_dir)]
+        media = getattr(self.hass.config, "media_dirs", None) or {}
+        if isinstance(media, dict):
+            roots.extend(Path(p) for p in media.values())
+        return roots
+
+    async def _project_sphere(
+        self, merged: dict, site_azimuth: float, elevation: float
+    ) -> SphereProjection:
+        raw = str(merged.get(CONF_PHOTOSPHERE_PATH) or "").strip()
+        empty = SphereProjection(None, None, None, None, None, None, None, None)
+        if not raw:
+            self.debug_jpeg = None
+            self._debug_key = None
+            return empty
+        u, v = sun_to_uv(site_azimuth, elevation)
+        try:
+            path = resolve_under_roots(raw, self._allowed_roots())
+            width, height = await self.hass.async_add_executor_job(image_size, path)
+            px, py = uv_to_pixel(u, v, width, height)
+            key = (str(path), path.stat().st_mtime_ns, px, py)
+            if key != self._debug_key:
+                jpeg = await self.hass.async_add_executor_job(
+                    render_debug_jpeg, path, u, v
+                )
+                self.debug_jpeg = jpeg
+                self._debug_key = key
+            return SphereProjection(
+                u=u,
+                v=v,
+                pixel_x=px,
+                pixel_y=py,
+                width=width,
+                height=height,
+                path=str(path),
+                error=None,
+            )
+        except Exception as err:  # noqa: BLE001 — file/PIL/path errors
+            _LOGGER.warning("Photosphere projection failed: %s", err)
+            self.debug_jpeg = None
+            self._debug_key = None
+            return SphereProjection(u, v, None, None, None, None, raw, str(err))

@@ -41,7 +41,7 @@ Phased so early value does not wait on a full photosphere editor.
 
 **Exit:** believable glare boolean for a real window using hand-entered geometry.
 
-## Phase 4 — Venetian cover control + modes (current)
+## Phase 4 — Venetian cover control + modes
 
 - [x] Link `cover` entities that support **tilt**  
 - [x] Config: tilt invert, closed/open tilt endpoints, optional fixed position while auto  
@@ -53,11 +53,12 @@ Phased so early value does not wait on a full photosphere editor.
 
 Semantic tilt: 0 = closed / block, 100 = open / view. Invert maps onto motors that disagree. Auto+glare cuts the beam using sun elevation (horizon punch → closed; high sun → more open). No glare → open view. Manual still *shows* the recommendation but does not write.
 
-## Phase 5 — Photosphere assets
+## Phase 5 — Photosphere assets (current)
 
-- [ ] Upload / store equirectangular image per viewpoint  
-- [ ] Persist path in config entry / storage  
-- [ ] Map sun to image coordinates; optional debug image entity  
+- [x] Store equirectangular image path per viewpoint (`/config/photosphere_shade/…`)  
+- [x] Persist path in config entry options  
+- [x] Map sun to image UV / pixels (site az 0 = left edge, zenith = top)  
+- [x] Debug `image` entity with a sun reticle (Pillow, already in HA)  
 
 **Exit:** sun position projectable onto stored sphere server-side.
 

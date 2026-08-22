@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -17,23 +18,26 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
     Platform.SELECT,
+    Platform.IMAGE,
 ]
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate older config entries forward."""
-    if entry.version < 3:
+    if entry.version < 4:
         hass.config_entries.async_update_entry(
             entry,
             options={**DEFAULT_OPTIONS, **dict(entry.options)},
         )
-        entry.version = 3
-        _LOGGER.info("Migrated %s to config version 3", entry.title)
+        entry.version = 4
+        _LOGGER.info("Migrated %s to config version 4", entry.title)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Photosphere Shade from a config entry."""
+    Path(hass.config.path(DOMAIN)).mkdir(parents=True, exist_ok=True)
+
     coordinator = PhotosphereShadeCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
 

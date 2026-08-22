@@ -2,11 +2,11 @@
 
 Home Assistant custom component domain for Photosphere Shade.
 
-## Current (0.0.4)
+## Current (0.0.5)
 
-- Config flow: name + numeric viewpoint + optional venetian cover
-- Platforms: `sensor`, `binary_sensor`, `select` (mode)
-- Planner: `planner.py` (semantic tilt, invert, hysteresis, dwell)
+- Config flow: name + numeric viewpoint + optional venetian cover + photosphere path
+- Platforms: `sensor`, `binary_sensor`, `select`, `image`
+- `sphere.py` maps site az/el → equirect UV; debug JPEG stamps the sun
 
 ## Install (dev)
 

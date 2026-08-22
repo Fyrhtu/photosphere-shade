@@ -88,6 +88,26 @@ SENSORS: tuple[PhotosphereShadeSensorEntityDescription, ...] = (
             else round(snap.plan.recommended_position, 1)
         ),
     ),
+    PhotosphereShadeSensorEntityDescription(
+        key="sun_sphere_u",
+        translation_key="sun_sphere_u",
+        icon="mdi:panorama-sphere",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=4,
+        value_fn=lambda snap: (
+            None if snap.sphere.u is None else round(snap.sphere.u, 5)
+        ),
+    ),
+    PhotosphereShadeSensorEntityDescription(
+        key="sun_sphere_v",
+        translation_key="sun_sphere_v",
+        icon="mdi:panorama-sphere-outline",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=4,
+        value_fn=lambda snap: (
+            None if snap.sphere.v is None else round(snap.sphere.v, 5)
+        ),
+    ),
 )
 
 
@@ -123,7 +143,7 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
         snap = self.coordinator.data
         if snap is None:
             return None
-        attrs: dict[str, float | str | bool] = {
+        attrs: dict[str, float | str | bool | int] = {
             ATTR_LATITUDE: snap.latitude,
             ATTR_LONGITUDE: snap.longitude,
             ATTR_DECLINATION: round(snap.solar.declination, 3),
@@ -141,6 +161,16 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
         }
         if snap.cover_entity_id:
             attrs["cover_entity_id"] = snap.cover_entity_id
+        if snap.sphere.path:
+            attrs["photosphere_path"] = snap.sphere.path
+        if snap.sphere.pixel_x is not None:
+            attrs["pixel_x"] = snap.sphere.pixel_x
+            attrs["pixel_y"] = snap.sphere.pixel_y
+        if snap.sphere.width:
+            attrs["image_width"] = snap.sphere.width
+            attrs["image_height"] = snap.sphere.height
+        if snap.sphere.error:
+            attrs["photosphere_error"] = snap.sphere.error
         return attrs
 
     @property

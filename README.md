@@ -1,6 +1,6 @@
 # Photosphere Shade
 
-**Status:** Phase 4 (`0.0.4`) — numeric viewpoint plus venetian planner: mode select, recommended tilt/position, optional writes to a linked tilt cover with hysteresis. No photospheres yet.
+**Status:** Phase 5 (`0.0.5`) — numeric viewpoint, venetian planner, and equirectangular photosphere with the sun projected onto the image. No annotation UI yet.
 
 Home Assistant custom integration (HACS) that uses Google Camera **Photosphere** (360°) images of a real location, plus GPS, to estimate **solar incidence / glare risk**, then drive existing smart blinds/covers so they block direct sun while keeping as much daylight and view as possible.
 
@@ -89,6 +89,8 @@ photosphere-shade/
 | `sensor.*_recommended_tilt` | Semantic % (0 = closed, 100 = open) |
 | `sensor.*_recommended_position` | HA cover position % if the planner wants one |
 | `select.*_mode` | closed / open / auto / manual |
+| `sensor.*_sun_sphere_u` / `_v` | Sun location on the photosphere (0–1) |
+| `image.*_photosphere` | Debug still with a yellow sun marker |
 
 Location comes from **Settings → System → General** (HA home lat/lon). Facade/horizon/occlusion are set in the config flow (and **Configure** afterward). Recalculated every minute.
 
@@ -96,10 +98,12 @@ Location comes from **Settings → System → General** (HA home lat/lon). Facad
 
 **Cover:** link a tilt-capable `cover.*` in the config flow (or Configure → Venetian cover). Invert tilt if 0 is open on your motor. Mode **auto** writes tilt when the sun’s plan moves more than 8% and at least 5 minutes have passed. **Manual** is observe-only.
 
+**Photosphere:** copy an equirectangular JPEG to `/config/photosphere_shade/kitchen.jpg` on the HA host, then **Configure → Photosphere image path** → `photosphere_shade/kitchen.jpg`. Site north is the left edge; use **north offset** if the capture isn’t lined up. The image entity shows a yellow reticle at the sun.
+
 ## Tests
 
 ```bash
-PYTHONPATH=. python3 -m unittest tests.test_solar tests.test_viewpoint tests.test_planner -v
+PYTHONPATH=. python3 -m unittest tests.test_solar tests.test_viewpoint tests.test_planner tests.test_sphere -v
 ```
 
 ## Explicitly not in this release
