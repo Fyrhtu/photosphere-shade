@@ -46,6 +46,14 @@ DEFAULT_DROP_WHEN_CLOSED = True
 DEFAULT_RAISE_WHEN_OPEN = False
 DEFAULT_TILT_INVERT = False
 
+# Item 3 — privacy override upper bound on semantic open (0 closed / 100 open).
+# Privacy "closes to at most ~20% open" no matter where the sun would put it.
+PRIVACY_MAX_OPEN = 20.0
+
+# Keys for the per-entry override pair (kept pure so it is unit-testable).
+OVERRIDE_PRIVACY = "privacy"
+OVERRIDE_THEATER = "theater"
+
 
 @dataclass(frozen=True, slots=True)
 class VenetianSettings:
@@ -170,12 +178,50 @@ def auto_cut_tilt(elevation: float, settings: VenetianSettings | None = None) ->
     return clamp_percent(100.0 * (el / 90.0))
 
 
+def next_override_state(
+    current: dict[str, bool] | None,
+    name: str,
+    turn_on: bool,
+) -> dict[str, bool]:
+    """Return the override pair after toggling ``name``, enforcing mutual exclusion.
+
+    Turning one on always clears the other, so ``privacy`` and ``theater`` can
+    never both be on. This is the pure heart of the switch handlers.
+    """
+    nxt = {
+        OVERRIDE_PRIVACY: bool((current or {}).get(OVERRIDE_PRIVACY, False)),
+        OVERRIDE_THEATER: bool((current or {}).get(OVERRIDE_THEATER, False)),
+    }
+    if name not in nxt:
+        return nxt
+    nxt[name] = bool(turn_on)
+    if turn_on:
+        other = OVERRIDE_THEATER if name == OVERRIDE_PRIVACY else OVERRIDE_PRIVACY
+        nxt[other] = False
+    return nxt
+
+
 def plan_venetian(
     mode: str,
     glare_risk: bool,
     elevation: float,
     settings: VenetianSettings,
+    *,
+    sun_blocked: bool = False,
+    privacy: bool = False,
+    theater: bool = False,
 ) -> VenetianPlan:
+    """Plan the semantic 0–100 tilt for a mode.
+
+    Overall precedence (highest wins) — see docs/DECISIONS.md D22:
+
+    1. ``theater``  — full close (semantic 0), reason ``override_theater``.
+    2. ``privacy``  — clamp semantic open to at most ``PRIVACY_MAX_OPEN`` (%),
+       reason ``override_privacy``.
+    3. ``sun_blocked`` — the direct beam cannot reach the glass (roofline cut or
+       sun behind the house): force wide open, reason ``sun_blocked_open``.
+    4. normal mode logic (closed / open / auto glare-cut).
+    """
     writes = mode != MODE_MANUAL
     position: float | None = None
     side = resolve_block_side(settings, elevation)
@@ -189,7 +235,10 @@ def plan_venetian(
         position = 100.0 if settings.raise_when_open else None
         reason = "mode_open"
     elif mode == MODE_MANUAL:
-        if glare_risk:
+        if sun_blocked:
+            tilt = 100.0
+            reason = "manual_would_open"
+        elif glare_risk:
             tilt = auto_cut_tilt(elevation, settings)
             reason = "manual_would_cut"
         else:
@@ -198,7 +247,10 @@ def plan_venetian(
         position = settings.auto_position
     else:
         # auto (unknown mode treated as auto)
-        if glare_risk:
+        if sun_blocked:
+            tilt = 100.0
+            reason = "sun_blocked_open"
+        elif glare_risk:
             tilt = auto_cut_tilt(elevation, settings)
             reason = "auto_cut_beam"
         else:
@@ -207,6 +259,15 @@ def plan_venetian(
         position = settings.auto_position
         if mode != MODE_AUTO:
             reason = f"auto_fallback_{mode}"
+
+    # Item 3 — explicit user overrides win over every auto signal (incl. blocked→open).
+    if theater:
+        tilt = 0.0
+        position = 0.0 if settings.drop_when_closed else position
+        reason = "override_theater"
+    elif privacy:
+        tilt = clamp_percent(min(tilt, PRIVACY_MAX_OPEN))
+        reason = "override_privacy"
 
     if settings.center_open and (reason in {"auto_cut_beam", "manual_would_cut", "mode_closed"}):
         reason = f"{reason}_{side}"

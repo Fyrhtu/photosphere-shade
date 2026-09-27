@@ -32,6 +32,7 @@ from .const import (
     CONF_NORTH_OFFSET,
     CONF_OCCLUSION_RANGES,
     CONF_RAISE_WHEN_OPEN,
+    CONF_SUN_BLOCKED_ELEVATION,
     CONF_TILT_CLOSED,
     CONF_TILT_CLOSED_UP,
     CONF_TILT_INVERT,
@@ -52,6 +53,7 @@ from .const import (
     DEFAULT_HORIZON_CURVE,
     DEFAULT_OPTIONS,
     DEFAULT_RAISE_WHEN_OPEN,
+    DEFAULT_SUN_BLOCKED_ELEVATION,
     DEFAULT_TILT_CLOSED,
     DEFAULT_TILT_CLOSED_UP,
     DEFAULT_TILT_INVERT,
@@ -171,6 +173,12 @@ def _viewpoint_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 CONF_NORTH_OFFSET,
                 default=d.get(CONF_NORTH_OFFSET, DEFAULT_NORTH_OFFSET),
             ): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+            vol.Required(
+                CONF_SUN_BLOCKED_ELEVATION,
+                default=d.get(
+                    CONF_SUN_BLOCKED_ELEVATION, DEFAULT_SUN_BLOCKED_ELEVATION
+                ),
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=90)),
             vol.Optional(
                 CONF_OCCLUSION_RANGES,
                 default=d.get(CONF_OCCLUSION_RANGES, DEFAULT_OCCLUSION_RANGES),
@@ -379,6 +387,9 @@ def _clean_viewpoint(user_input: dict[str, Any]) -> dict[str, Any]:
         CONF_FACADE_AZIMUTH: float(user_input[CONF_FACADE_AZIMUTH]),
         CONF_HORIZON_ELEVATION: float(user_input[CONF_HORIZON_ELEVATION]),
         CONF_NORTH_OFFSET: float(user_input[CONF_NORTH_OFFSET]),
+        CONF_SUN_BLOCKED_ELEVATION: float(
+            user_input.get(CONF_SUN_BLOCKED_ELEVATION, DEFAULT_SUN_BLOCKED_ELEVATION)
+        ),
         CONF_OCCLUSION_RANGES: (user_input.get(CONF_OCCLUSION_RANGES) or "").strip(),
         CONF_HORIZON_CURVE: (user_input.get(CONF_HORIZON_CURVE) or "").strip(),
     }

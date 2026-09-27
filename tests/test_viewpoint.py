@@ -34,6 +34,7 @@ def _cfg(**kwargs):
         north_offset=kwargs.get("offset", 0.0),
         occlusion=kwargs.get("occlusion", ()),
         horizon_curve=kwargs.get("curve", ()),
+        sun_blocked_elevation=kwargs.get("roofline", 0.0),
     )
 
 
@@ -143,6 +144,50 @@ class AssessTests(unittest.TestCase):
         # Same azimuth, 35° elevation — over the ridge.
         b = _vp.assess_viewpoint(90.0, 35.0, _cfg(facade=90.0, curve=curve))
         self.assertTrue(b.sun_in_open_sky)
+
+
+class SunBlockedTests(unittest.TestCase):
+    def test_roofline_cuts_low_sun_in_front(self) -> None:
+        # Sun dead-on a south window but at 5° (below the 15° roofline): the
+        # eave shadows the glass. Still geometrically "open sky + glare band",
+        # but the beam cannot reach → sun_blocked True.
+        a = _vp.assess_viewpoint(180.0, 5.0, _cfg(roofline=15.0))
+        self.assertTrue(a.in_front)
+        self.assertTrue(a.sun_in_open_sky)
+        self.assertTrue(a.glare_risk)
+        self.assertTrue(a.sun_blocked)
+
+    def test_above_cutoff_not_blocked(self) -> None:
+        # el 30 > cutoff 15 → beam clears the roofline; sun_blocked False.
+        a = _vp.assess_viewpoint(180.0, 30.0, _cfg(roofline=15.0))
+        self.assertTrue(a.in_front)
+        self.assertFalse(a.sun_blocked)
+        self.assertTrue(a.glare_risk)
+
+    def test_disabled_roofline_never_blocks(self) -> None:
+        # Default cutoff 0 = disabled: low sun is glare (not sun_blocked).
+        a = _vp.assess_viewpoint(180.0, 5.0, _cfg(roofline=0.0))
+        self.assertTrue(a.glare_risk)
+        self.assertFalse(a.sun_blocked)
+
+    def test_sun_behind_house_is_blocked(self) -> None:
+        # Sun on the far side of a south-facing window → blocked (regardless of
+        # roofline config, which is how the planner's blocked→open override
+        # covers the whole "beam cannot reach the glass" case).
+        a = _vp.assess_viewpoint(0.0, 30.0, _cfg(roofline=15.0))
+        self.assertFalse(a.in_front)
+        self.assertTrue(a.sun_blocked)
+        self.assertFalse(a.glare_risk)
+
+    def test_at_cutoff_inclusive(self) -> None:
+        # "At or below cutoff" — exactly at the boundary counts as blocked.
+        a = _vp.assess_viewpoint(180.0, 15.0, _cfg(roofline=15.0))
+        self.assertTrue(a.sun_blocked)
+
+    def test_mapping_reads_roofline(self) -> None:
+        cfg = _vp.viewpoint_from_mapping({"sun_blocked_elevation": 20.0})
+        self.assertEqual(cfg.sun_blocked_elevation, 20.0)
+        self.assertEqual(_vp.viewpoint_from_mapping({}).sun_blocked_elevation, 0.0)
 
 
 class HorizonCurveTests(unittest.TestCase):

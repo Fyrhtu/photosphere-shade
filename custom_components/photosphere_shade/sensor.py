@@ -23,10 +23,12 @@ from .const import (
     ATTR_HOUR_ANGLE,
     ATTR_LATITUDE,
     ATTR_LONGITUDE,
+    CONF_TIMEZONE,
     DOMAIN,
 )
 from .coordinator import PhotosphereShadeCoordinator, ShadeSnapshot
 from .entity import PhotosphereShadeEntity
+from .viewpoint import format_horizon_curve, format_occlusion_ranges
 
 PARALLEL_UPDATES = 0
 
@@ -146,6 +148,7 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
         attrs: dict[str, float | str | bool | int] = {
             ATTR_LATITUDE: snap.latitude,
             ATTR_LONGITUDE: snap.longitude,
+            CONF_TIMEZONE: snap.timezone,
             ATTR_DECLINATION: round(snap.solar.declination, 3),
             ATTR_EQUATION_OF_TIME: round(snap.solar.equation_of_time, 3),
             ATTR_HOUR_ANGLE: round(snap.solar.hour_angle, 3),
@@ -153,13 +156,28 @@ class PhotosphereShadeSensor(PhotosphereShadeEntity, SensorEntity):
             ATTR_CALCULATED_AT: snap.calculated_at.isoformat(),
             "site_azimuth": round(snap.viewpoint.site_azimuth, 2),
             "facade_azimuth": snap.viewpoint_config.facade_azimuth,
+            "north_offset": snap.viewpoint_config.north_offset,
+            "horizon_elevation": snap.viewpoint_config.horizon_elevation,
+            "horizon_curve": format_horizon_curve(snap.viewpoint_config.horizon_curve),
+            "occlusion_ranges": format_occlusion_ranges(
+                snap.viewpoint_config.occlusion
+            ),
+            "sun_blocked_elevation": snap.viewpoint_config.sun_blocked_elevation,
+            "sun_blocked": snap.viewpoint.sun_blocked,
             "in_front": snap.viewpoint.in_front,
             "local_horizon": round(snap.viewpoint.local_horizon, 2),
             "mode": snap.mode,
+            "privacy": bool(self.coordinator.privacy),
+            "theater": bool(self.coordinator.theater),
             "plan_reason": snap.plan.reason,
             "ha_tilt": round(snap.plan.ha_tilt, 1),
             "block_side": snap.plan.block_side,
             "writes": snap.plan.writes,
+            "tilt_layout": snap.settings.tilt_layout,
+            "tilt_invert": snap.settings.tilt_invert,
+            "tilt_closed": snap.settings.tilt_closed,
+            "tilt_open": snap.settings.tilt_open,
+            "tilt_closed_up": snap.settings.tilt_closed_up,
         }
         if snap.cover_entity_id:
             attrs["cover_entity_id"] = snap.cover_entity_id

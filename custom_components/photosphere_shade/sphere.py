@@ -6,6 +6,14 @@ row, −90° (nadir) the bottom, horizon at v = 0.5.
 
 Standard geographic equirectangular: ``u = az/360``, ``v = (90 − el)/180``.
 
+Directional metadata (D23): we deliberately do **not** auto-read XMP
+``GPano/PoseHeadingDegrees`` or EXIF ``GPSImgDirection``. Real photosphere
+annotations disagree about what the heading points at (camera forward vs.
+left edge), and the integration is HA-deployable with no image-EXIF
+dependency. The user supplies ``north_offset`` to bring the capture's north
+to column 0; the calibration UI and the ``*_sun_blocked``/``sun_in_open_sky``
+sensor attributes expose the effective values so a wrong frame is obvious.
+
 DIY phone shots are treated as a pinhole/rectilinear frame: the click
 offset from image center maps through the camera FOV onto site az/el.
 """

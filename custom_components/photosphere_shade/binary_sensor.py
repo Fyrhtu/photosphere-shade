@@ -55,6 +55,16 @@ def _glare_extra(snap: ShadeSnapshot) -> dict[str, float | str | bool]:
     }
 
 
+def _sun_blocked_extra(snap: ShadeSnapshot) -> dict[str, float | str | bool]:
+    return {
+        "incidence": round(snap.viewpoint.incidence, 2),
+        "in_front": snap.viewpoint.in_front,
+        "elevation": round(snap.solar.elevation, 2),
+        "sun_blocked_elevation": snap.viewpoint_config.sun_blocked_elevation,
+        ATTR_CALCULATED_AT: snap.calculated_at.isoformat(),
+    }
+
+
 BINARIES: tuple[PhotosphereShadeBinarySensorDescription, ...] = (
     PhotosphereShadeBinarySensorDescription(
         key="sun_above_horizon",
@@ -76,6 +86,13 @@ BINARIES: tuple[PhotosphereShadeBinarySensorDescription, ...] = (
         icon="mdi:sunglasses",
         value_fn=lambda s: s.viewpoint.glare_risk,
         extra_fn=_glare_extra,
+    ),
+    PhotosphereShadeBinarySensorDescription(
+        key="sun_blocked",
+        translation_key="sun_blocked",
+        icon="mdi:home-shield-outline",
+        value_fn=lambda s: s.viewpoint.sun_blocked,
+        extra_fn=_sun_blocked_extra,
     ),
 )
 

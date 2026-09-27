@@ -196,6 +196,81 @@ class CenterOpenTests(unittest.TestCase):
         self.assertAlmostEqual(s.tilt_open, 50)
 
 
+class SunBlockedPlanTests(unittest.TestCase):
+    def test_blocked_overrides_glare_cut(self) -> None:
+        # Sub-roofline sun in front still trips glare_risk, but the beam cannot
+        # reach the glass → wide open instead of cut.
+        p = _pl.plan_venetian("auto", True, 10.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 100.0)
+        self.assertEqual(p.reason, "sun_blocked_open")
+        self.assertTrue(p.writes)
+
+    def test_not_blocked_still_cuts(self) -> None:
+        p = _pl.plan_venetian("auto", True, 10.0, _S, sun_blocked=False)
+        self.assertAlmostEqual(p.recommended_tilt, 100 * (10 / 90))
+        self.assertEqual(p.reason, "auto_cut_beam")
+
+    def test_manual_blocked_recommends_open_no_write(self) -> None:
+        p = _pl.plan_venetian("manual", True, 10.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 100.0)
+        self.assertFalse(p.writes)
+        self.assertEqual(p.reason, "manual_would_open")
+
+    def test_closed_mode_still_closes_when_blocked(self) -> None:
+        p = _pl.plan_venetian("closed", True, 10.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "mode_closed")
+        self.assertTrue(p.writes)
+
+
+class OverridePlanTests(unittest.TestCase):
+    def test_theater_forces_closed(self) -> None:
+        p = _pl.plan_venetian("auto", False, 60.0, _S, theater=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "override_theater")
+        self.assertTrue(p.writes)
+        # Drops fully when drop_when_closed is set.
+        self.assertEqual(p.recommended_position, 0.0)
+
+    def test_theater_wins_over_blocked_open(self) -> None:
+        p = _pl.plan_venetian("auto", True, 10.0, _S, sun_blocked=True, theater=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "override_theater")
+
+    def test_privacy_clamps_open_to_20(self) -> None:
+        p = _pl.plan_venetian("auto", False, 60.0, _S, privacy=True)
+        self.assertEqual(p.recommended_tilt, _pl.PRIVACY_MAX_OPEN)
+        self.assertEqual(p.reason, "override_privacy")
+
+    def test_privacy_clamps_glare_cut_too(self) -> None:
+        # Sun would cut to 20 (el 18) but base open is 100 → clamp to 20.
+        p = _pl.plan_venetian("auto", True, 30.0, _S, privacy=True)
+        self.assertLessEqual(p.recommended_tilt, _pl.PRIVACY_MAX_OPEN)
+        self.assertEqual(p.reason, "override_privacy")
+
+    def test_privacy_wins_over_blocked_open(self) -> None:
+        p = _pl.plan_venetian("auto", True, 10.0, _S, sun_blocked=True, privacy=True)
+        self.assertLessEqual(p.recommended_tilt, _pl.PRIVACY_MAX_OPEN)
+        self.assertEqual(p.reason, "override_privacy")
+
+    def test_theater_beats_privacy(self) -> None:
+        # Mutual exclusion guarantees they are never both on; if they were,
+        # theater (full close) must win.
+        p = _pl.plan_venetian("auto", False, 60.0, _S, privacy=True, theater=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "override_theater")
+
+    def test_both_off_restores_normal_plan(self) -> None:
+        p = _pl.plan_venetian("auto", False, 60.0, _S)
+        self.assertEqual(p.recommended_tilt, 100.0)
+        self.assertEqual(p.reason, "auto_open_view")
+
+    def test_manual_never_writes_overrides(self) -> None:
+        p = _pl.plan_venetian("manual", False, 60.0, _S, theater=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertFalse(p.writes)
+
+
 class HysteresisTests(unittest.TestCase):
     def test_first_write(self) -> None:
         now = datetime(2026, 6, 21, 12, tzinfo=UTC)

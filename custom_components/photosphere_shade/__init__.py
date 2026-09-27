@@ -19,7 +19,7 @@ from .const import (
 from .coordinator import PhotosphereShadeCoordinator
 from .frontend import async_setup_frontend
 from .services import async_setup_services
-from . import binary_sensor, image, select, sensor  # noqa: F401 — import off the event loop
+from . import binary_sensor, image, select, sensor, switch  # noqa: F401 — import off the event loop
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,6 +28,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.SELECT,
     Platform.IMAGE,
+    Platform.SWITCH,
 ]
 
 

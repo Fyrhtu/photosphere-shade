@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, UPDATE_INTERVAL, VERSION
 from .coordinator import PhotosphereShadeCoordinator
-from .viewpoint import format_occlusion_ranges
+from .viewpoint import format_horizon_curve, format_occlusion_ranges
 
 
 async def async_get_config_entry_diagnostics(
@@ -20,6 +20,11 @@ async def async_get_config_entry_diagnostics(
     stored = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
     coordinator: PhotosphereShadeCoordinator | None = stored.get("coordinator")
     snap = coordinator.data if coordinator else None
+    overrides = (
+        {"privacy": bool(coordinator.privacy), "theater": bool(coordinator.theater)}
+        if coordinator
+        else {}
+    )
     return {
         "version": VERSION,
         "entry": {
@@ -42,6 +47,8 @@ async def async_get_config_entry_diagnostics(
                 "latitude": snap.latitude,
                 "longitude": snap.longitude,
                 "elevation_m": snap.elevation_m,
+                "timezone": snap.timezone,
+                **overrides,
                 "calculated_at": snap.calculated_at.isoformat(),
                 "solar": asdict(snap.solar),
                 "viewpoint": asdict(snap.viewpoint),
@@ -56,6 +63,20 @@ async def async_get_config_entry_diagnostics(
                     "occlusion_ranges": format_occlusion_ranges(
                         snap.viewpoint_config.occlusion
                     ),
+                    "horizon_curve": format_horizon_curve(
+                        snap.viewpoint_config.horizon_curve
+                    ),
+                    "sun_blocked_elevation": snap.viewpoint_config.sun_blocked_elevation,
+                },
+                "cover_mapping": {
+                    "tilt_layout": snap.settings.tilt_layout,
+                    "tilt_invert": snap.settings.tilt_invert,
+                    "tilt_closed": snap.settings.tilt_closed,
+                    "tilt_open": snap.settings.tilt_open,
+                    "tilt_closed_up": snap.settings.tilt_closed_up,
+                    "block_side": snap.settings.block_side,
+                    "hysteresis": snap.settings.hysteresis,
+                    "min_dwell_s": snap.settings.min_dwell_s,
                 },
             }
             if snap

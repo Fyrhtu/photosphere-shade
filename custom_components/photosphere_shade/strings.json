@@ -58,6 +58,7 @@
           "facade_azimuth": "Facade azimuth",
           "horizon_elevation": "Horizon elevation",
           "north_offset": "North offset",
+          "sun_blocked_elevation": "Sun-blocked elevation (roofline cut, 0 = off)",
           "occlusion_ranges": "Occlusion ranges",
           "horizon_curve": "Horizon curve"
         },
@@ -65,6 +66,7 @@
           "facade_azimuth": "Compass direction the window faces (outward). South-facing glass is 180.",
           "horizon_elevation": "Fallback skyline height if no curve (0 = geometric horizon).",
           "north_offset": "Added to true solar azimuth for a sloppy compass or future photosphere frame. Use 0 if facade was measured on true north.",
+          "sun_blocked_elevation": "Direct sun at or below this elevation is cut off by the roofline/eave before it reaches the glass. At or below it the shade opens wide instead of glare-cutting. Set 0 to disable.",
           "occlusion_ranges": "Optional blocked azimuth spans, e.g. 120-160, 350-20 (neighbor, eave, building).",
           "horizon_curve": "Ridgeline samples az:el, e.g. 80:18, 90:28, 120:12 (Wasatch delayed sunrise). Overrides the single horizon at those azimuths."
         }
@@ -191,6 +193,7 @@
           "facade_azimuth": "Facade azimuth",
           "horizon_elevation": "Horizon elevation",
           "north_offset": "North offset",
+          "sun_blocked_elevation": "Sun-blocked elevation (roofline cut, 0 = off)",
           "occlusion_ranges": "Occlusion ranges",
           "horizon_curve": "Horizon curve"
         },
@@ -198,6 +201,7 @@
           "facade_azimuth": "Compass direction the window faces (outward). South-facing glass is 180.",
           "horizon_elevation": "Fallback skyline if no curve (0 = geometric horizon).",
           "north_offset": "Added to true solar azimuth. Use 0 if facade was measured on true north.",
+          "sun_blocked_elevation": "Direct sun at or below this elevation is cut off by the roofline/eave. At or below it the shade opens wide instead of glare-cutting. Set 0 to disable.",
           "occlusion_ranges": "Optional blocked azimuth spans, e.g. 120-160, 350-20.",
           "horizon_curve": "Ridgeline samples az:el, e.g. 80:18, 90:28, 120:12."
         }
@@ -272,6 +276,17 @@
       },
       "glare_risk": {
         "name": "Glare risk"
+      },
+      "sun_blocked": {
+        "name": "Sun blocked"
+      }
+    },
+    "switch": {
+      "privacy": {
+        "name": "Privacy"
+      },
+      "theater": {
+        "name": "Theater"
       }
     }
   }

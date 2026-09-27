@@ -39,6 +39,9 @@ GLARE_MAX_INCIDENCE = 70.0
 DEFAULT_FACADE_AZIMUTH = 180.0
 DEFAULT_HORIZON_ELEVATION = 0.0
 DEFAULT_NORTH_OFFSET = 0.0
+# Roofline / overhang cutoff: above this elevation the sun can shoot over the
+# window header; at/below it the eave puts the glass fully in shadow. 0 = off.
+DEFAULT_SUN_BLOCKED_ELEVATION = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +67,7 @@ class ViewpointConfig:
     north_offset: float
     occlusion: tuple[AzimuthRange, ...]
     horizon_curve: tuple[tuple[float, float], ...]
+    sun_blocked_elevation: float = DEFAULT_SUN_BLOCKED_ELEVATION
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +80,7 @@ class ViewpointAssessment:
     above_local_horizon: bool
     sun_in_open_sky: bool
     glare_risk: bool
+    sun_blocked: bool
 
 
 def parse_horizon_curve(text: str) -> tuple[tuple[float, float], ...]:
@@ -252,6 +257,15 @@ def assess_viewpoint(
         and GLARE_MIN_ELEVATION <= elevation <= GLARE_MAX_ELEVATION
         and incidence <= GLARE_MAX_INCIDENCE
     )
+    # Item 1 — the direct beam cannot reach the glass when (a) the sun is
+    # behind the house (incidence >= 90°) or (b) the roofline / eave cuts the
+    # beam: sun in front but at/below the configured cutoff elevation.
+    roofline_cuts = (
+        config.sun_blocked_elevation > 0.0
+        and in_front
+        and elevation <= config.sun_blocked_elevation
+    )
+    sun_blocked = roofline_cuts or not in_front
     return ViewpointAssessment(
         site_azimuth=site_az,
         incidence=incidence,
@@ -261,6 +275,7 @@ def assess_viewpoint(
         above_local_horizon=above_local,
         sun_in_open_sky=open_sky,
         glare_risk=glare,
+        sun_blocked=sun_blocked,
     )
 
 
@@ -281,4 +296,7 @@ def viewpoint_from_mapping(data: dict) -> ViewpointConfig:
         north_offset=float(data.get("north_offset", DEFAULT_NORTH_OFFSET)),
         occlusion=occlusion,
         horizon_curve=parse_horizon_curve(str(data.get("horizon_curve") or "")),
+        sun_blocked_elevation=float(
+            data.get("sun_blocked_elevation", DEFAULT_SUN_BLOCKED_ELEVATION)
+        ),
     )

@@ -2,6 +2,90 @@
 
 Record choices as we lock them. Newest first.
 
+## 2026-09-26 — HA-green field fix bundle (coder)
+
+### D25: Timing bug is config, not planner; diagnostics expose it
+
+**Decision:** The "shut ~24% ~10AM–7PM / open too late" report was reproduced
+on the *pure* units (41.0 N / −112.0 E, 2026-06-21, west-facing facade). No
+correct config produces a flat ~24% all day — the correct west-facade plan is
+open all morning (sun behind the house), glare-cut only when the high beam
+actually hits the glass (~15:00–17:00), and should open again once the low
+sun drops below the roofline. Two config faults reproduce the field symptoms:
+a wrong `north_offset`/~facade makes `glare_risk` stay on most of the day, and
+with no roofline concept a sub-roofline low sun (~7° elevation, incidence ~9°)
+keeps `glare_risk` on and the tilt near-shut until sunset. Fix: Item-1
+roofline (`sun_blocked_elevation`) + a full diagnostics self-check. The solar
+sensor attributes and the diagnostics download now report effective lat, lon,
+**timezone** (per-entry conf-v5 wins over HA-global; invalid IANA names fall
+back to the HA zone with a warning), facade_azimuth, north_offset,
+horizon_elevation, horizon_curve, occlusion_ranges, sun_blocked_elevation,
+sun_blocked, privacy/theater, and the full cover mapping (tilt_layout,
+tilt_invert, tilt_closed, tilt_open, tilt_closed_up, block_side). The NOAA
+solar math is untouched.
+
+### D24: Photosphere direction — keep user `north_offset`, do not read XMP
+
+**Decision:** We do **not** auto-read Google Photo Sphere XMP
+`GPano/PoseHeadingDegrees` or EXIF `GPSImgDirection`. Site azimuth 0° stays at
+column 0 (left edge) per D16, and the user supplies `north_offset` to align
+the capture's north to that column.
+
+**Why:** (1) The annotations genuinely disagree about what the heading points
+at (camera forward vs. the left edge) — Google Photo Sphere historically
+freezes orientation and the spec is ambiguous; (2) reading EXIF/XMP would add
+an image-dependency to a deliberately HA-deployable, pure-math integration;
+(3) there is already a calibration surface (numeric `north_offset` + the
+reticle debug image + `sun_on_sphere_u/v`). We document the assumption in the
+UI (`photosphere_path` help: "Site north is the left edge") and the
+`uv_to_az_el(sun_to_uv(az, el)) == (az, el)` round-trip is now locked by tests
+for 0°/360° wrap, zenith, nadir, and horizon.
+
+### D23: Privacy / theater clamps
+
+**Decision:** `privacy` clamps **semantic recommended_tilt to ≤ 20% open**
+(`PRIVACY_MAX_OPEN = 20.0`), applied as `min(plan_tilt, 20)` so a sun-forced
+close is never pushed back open. `theater` forces semantic 0 (full close) and
+drops (position 0) when `drop_when_closed`. Both only *write* when the mode
+would write (never in `manual`). Both bypass the min-dwell gate once (the
+coordinator sets `_force_write` on toggle, mirroring the mode select).
+
+### D22: Switch entities + precedence
+
+**Decision:** One `switch::privacy` and one `switch::theater` per config
+entry, restored across restarts via `RestoreEntity`. They are **mutually
+exclusive** (turning one on clears the other — enforced inside the coordinator
+with the pure `next_override_state` helper). Precedence (highest wins):
+
+1. `theater`   → full close (reason `override_theater`)
+2. `privacy`   → clamp to ≤20% open (reason `override_privacy`)
+3. `sun_blocked` → wide open (reason `sun_blocked_open`)
+4. normal mode logic (closed / open / auto glare-cut)
+
+Explicit user overrides (1–2) win over Item-1's blocked→open; both off
+restores the sun/time planner. `manual` mode still never writes.
+
+### D21: Roofline / sun-blocked closed→open
+
+**Decision:** Add `sun_blocked_elevation` (degrees, default **0 = disabled**)
+to the viewpoint config. When the sun is **in front** of the facade
+(incidence < 90°) **and at or below** this elevation, the roofline/eave puts
+the glass in shadow, so the beam cannot reach it. That condition, plus sun
+**behind** the house (incidence ≥ 90°), sets a new `ViewpointAssessment.sun_blocked`
+flag and a `binary_sensor.*_sun_blocked`. In `auto`/`manual` the planner then
+forces **wide open** (semantic 100, reason `sun_blocked_open` /
+`manual_would_open`), overriding any glare-cut that would otherwise keep it
+shut. Explicit `closed` mode still closes. The choice is the *minimal honest
+representation*: a single roofline cutoff per window beats a full curve — the
+existing `horizon_curve`/occlusion already handle azimuth-dependent skyline,
+and the roofline is the one missing above-window obstruction.
+
+**Why:** A sub-roofline low sun (on the glass's own azimuth path) is
+geometrically incapable of shining through the window, yet fell in the glare
+band (2–75° el, incidence ≤ 70°) and kept the shade cut to ~24% into the
+evening. Default off (0) means no behaviour change until the homeowner
+measures the actual eave elevation (marked "confirm on site").
+
 ## 2026-08-22 — Phase 6 click-to-mark skyline
 
 ### D20: One curve, three capture UIs
