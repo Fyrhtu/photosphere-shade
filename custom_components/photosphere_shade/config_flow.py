@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+import logging
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.core import callback
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
@@ -21,6 +25,8 @@ from .const import (
     CONF_HORIZON_CURVE,
     CONF_HORIZON_ELEVATION,
     CONF_HYSTERESIS,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
     CONF_MIN_DWELL_S,
     CONF_NAME,
     CONF_NORTH_OFFSET,
@@ -31,12 +37,15 @@ from .const import (
     CONF_TILT_INVERT,
     CONF_TILT_LAYOUT,
     CONF_TILT_OPEN,
+    CONF_TIMEZONE,
     DEFAULT_AUTO_POSITION,
     DEFAULT_BLOCK_SIDE,
     DEFAULT_DROP_WHEN_CLOSED,
     DEFAULT_FACADE_AZIMUTH,
     DEFAULT_HORIZON_ELEVATION,
     DEFAULT_HYSTERESIS,
+    DEFAULT_LATITUDE,
+    DEFAULT_LONGITUDE,
     DEFAULT_MIN_DWELL_S,
     DEFAULT_NORTH_OFFSET,
     DEFAULT_OCCLUSION_RANGES,
@@ -48,6 +57,7 @@ from .const import (
     DEFAULT_TILT_INVERT,
     DEFAULT_TILT_LAYOUT,
     DEFAULT_TILT_OPEN,
+    DEFAULT_TIMEZONE,
     CONF_PHOTO_EAST,
     CONF_PHOTO_EAST_AZ,
     CONF_PHOTO_H_FOV,
@@ -76,13 +86,73 @@ from .const import (
     NAME,
     TILT_LAYOUTS,
 )
+from .photosphere import MAX_UPLOAD_BYTES, sniff_image_suffix, write_upload
 from .viewpoint import parse_horizon_curve, parse_occlusion_ranges
+
+_LOGGER = logging.getLogger(__name__)
+
+# ── PIL import guard ──────────────────────────────────────────────
+try:
+    from PIL import Image
+
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
+    _LOGGER.warning(
+        "Pillow not available — equirectangular validation skipped on upload"
+    )
+
+# ── Validation helpers ────────────────────────────────────────────
+
+
+def _validate_equirectangular(image_bytes: bytes) -> tuple[bool, str]:
+    """Check that the uploaded image is equirectangular (≈2:1 aspect ratio).
+
+    Returns (ok, error_message).
+    """
+    if not HAS_PIL:
+        return True, ""
+    try:
+        img = Image.open(BytesIO(image_bytes))
+        w, h = img.size
+        if h < 1:
+            return False, "Image has no height."
+        ratio = w / h
+        if 1.9 <= ratio <= 2.1:
+            _LOGGER.debug("Equirectangular check passed: %d×%d (ratio %.2f)", w, h, ratio)
+            return True, ""
+        return False, (
+            f"Image is not equirectangular: {w}×{h} (ratio {ratio:.2f}). "
+            f"Equirectangular panoramas require a 2:1 aspect ratio (width = 2× height)."
+        )
+    except Exception as err:
+        return False, f"Could not read image: {err}"
+
+
+# ── Schemas ──────────────────────────────────────────────────────
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_NAME, default=NAME): str,
     }
 )
+
+
+def _location_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    d = defaults or {}
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_LATITUDE, default=d.get(CONF_LATITUDE, DEFAULT_LATITUDE)
+            ): vol.All(vol.Coerce(float), vol.Range(min=-90, max=90)),
+            vol.Required(
+                CONF_LONGITUDE, default=d.get(CONF_LONGITUDE, DEFAULT_LONGITUDE)
+            ): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+            vol.Optional(
+                CONF_TIMEZONE, default=d.get(CONF_TIMEZONE, DEFAULT_TIMEZONE)
+            ): str,
+        }
+    )
 
 
 def _viewpoint_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -248,6 +318,9 @@ def _photos_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
+# ── Clean / validate helpers ─────────────────────────────────────
+
+
 def _clean_photos(user_input: dict[str, Any]) -> dict[str, Any]:
     def _path(key: str) -> str:
         return str(user_input.get(key) or "").strip()
@@ -279,6 +352,14 @@ def _validate_name(user_input: dict[str, Any]) -> dict[str, str]:
     if not name:
         return {CONF_NAME: "invalid_name"}
     return {}
+
+
+def _clean_location(user_input: dict[str, Any]) -> dict[str, Any]:
+    return {
+        CONF_LATITUDE: float(user_input[CONF_LATITUDE]),
+        CONF_LONGITUDE: float(user_input[CONF_LONGITUDE]),
+        CONF_TIMEZONE: str(user_input.get(CONF_TIMEZONE) or DEFAULT_TIMEZONE).strip(),
+    }
 
 
 def _validate_viewpoint(user_input: dict[str, Any]) -> dict[str, str]:
@@ -338,13 +419,17 @@ def _clean_cover(user_input: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# ── Config flow ──────────────────────────────────────────────────
+
+
 class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Photosphere Shade."""
 
-    VERSION = 4
+    VERSION = 5
 
     def __init__(self) -> None:
         self._name: str = NAME
+        self._location: dict[str, Any] = {}
         self._viewpoint: dict[str, Any] = {}
 
     async def async_step_user(
@@ -361,11 +446,32 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     f"{DOMAIN}_{self._name.lower().replace(' ', '_')}"
                 )
                 self._abort_if_unique_id_configured()
-                return await self.async_step_viewpoint()
+                return await self.async_step_location()
 
         return self.async_show_form(
             step_id="user",
             data_schema=STEP_USER_DATA_SCHEMA,
+            errors=errors,
+        )
+
+    async def async_step_location(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Configure geographic location for solar calculations."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            self._location = _clean_location(user_input)
+            return await self.async_step_viewpoint()
+
+        defaults = {
+            CONF_LATITUDE: self.hass.config.latitude or DEFAULT_LATITUDE,
+            CONF_LONGITUDE: self.hass.config.longitude or DEFAULT_LONGITUDE,
+            CONF_TIMEZONE: str(self.hass.config.time_zone or DEFAULT_TIMEZONE),
+        }
+        return self.async_show_form(
+            step_id="location",
+            data_schema=_location_schema(defaults),
             errors=errors,
         )
 
@@ -395,7 +501,10 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             cover = _clean_cover(user_input)
             return self.async_create_entry(
                 title=self._name,
-                data={CONF_NAME: self._name},
+                data={
+                    CONF_NAME: self._name,
+                    **self._location,
+                },
                 options={**DEFAULT_OPTIONS, **self._viewpoint, **cover},
             )
 
@@ -407,9 +516,12 @@ class PhotosphereShadeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
+        config_entry: ConfigEntry,
     ) -> PhotosphereShadeOptionsFlow:
         return PhotosphereShadeOptionsFlow()
+
+
+# ── Options flow ─────────────────────────────────────────────────
 
 
 class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
@@ -418,18 +530,158 @@ class PhotosphereShadeOptionsFlow(config_entries.OptionsFlow):
     def _merged(self) -> dict[str, Any]:
         return {**DEFAULT_OPTIONS, **dict(self.config_entry.options)}
 
+    def _merged_full(self) -> dict[str, Any]:
+        """Data + options merged (location lives in config_entry.data)."""
+        return {
+            **DEFAULT_OPTIONS,
+            **dict(self.config_entry.data),
+            **dict(self.config_entry.options),
+        }
+
     def _save(self, patch: dict[str, Any]) -> FlowResult:
         return self.async_create_entry(
             title="",
             data={**self._merged(), **patch},
         )
 
+    async def _save_location(self, patch: dict[str, Any]) -> FlowResult:
+        """Patch location into config_entry.data (where it lives)."""
+        self.hass.config_entries.async_update_entry(
+            self.config_entry,
+            data={**dict(self.config_entry.data), **patch},
+        )
+        return self.async_create_entry(title="", data={})
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=["viewpoint", "cover", "photosphere"],
+            menu_options=[
+                "location",
+                "viewpoint",
+                "cover",
+                "photosphere",
+                "upload_photosphere",
+            ],
+        )
+
+    async def async_step_location(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Edit geographic coordinates and timezone."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            return await self._save_location(_clean_location(user_input))
+
+        defaults = {
+            CONF_LATITUDE: self.config_entry.data.get(
+                CONF_LATITUDE, self.hass.config.latitude or DEFAULT_LATITUDE
+            ),
+            CONF_LONGITUDE: self.config_entry.data.get(
+                CONF_LONGITUDE, self.hass.config.longitude or DEFAULT_LONGITUDE
+            ),
+            CONF_TIMEZONE: self.config_entry.data.get(
+                CONF_TIMEZONE,
+                str(self.hass.config.time_zone or DEFAULT_TIMEZONE),
+            ),
+        }
+        return self.async_show_form(
+            step_id="location",
+            data_schema=_location_schema(defaults),
+            errors=errors,
+        )
+
+    async def async_step_upload_photosphere(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Upload an equirectangular photosphere JPEG or PNG.
+
+        Validates 2:1 aspect ratio and file format before saving.
+        """
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            upload = user_input.get("upload")
+
+            if upload is None:
+                errors["upload"] = "no_file"
+            else:
+                # HA FileSelector returns the file as a dict with 'bytes'
+                # (older HA) or raw bytes (newer HA). Handle both shapes.
+                if isinstance(upload, dict):
+                    file_bytes = upload.get("bytes") or upload.get("content")
+                    filename = upload.get("name") or upload.get("filename", "upload.jpg")
+                elif isinstance(upload, bytes):
+                    file_bytes = upload
+                    filename = "upload.jpg"
+                else:
+                    file_bytes = None
+                    filename = "upload.jpg"
+
+                if file_bytes is None:
+                    errors["upload"] = "no_file"
+                elif len(file_bytes) > MAX_UPLOAD_BYTES:
+                    errors["upload"] = f"file_too_large_{MAX_UPLOAD_BYTES // (1024*1024)}mb"
+                else:
+                    # Validate image format via magic bytes
+                    try:
+                        suffix = sniff_image_suffix(file_bytes)
+                    except ValueError as err:
+                        errors["upload"] = str(err)
+
+                    if not errors:
+                        # Validate equirectangular dimensions
+                        valid, msg = _validate_equirectangular(file_bytes)
+                        if not valid:
+                            errors["upload"] = msg
+
+                    if not errors:
+                        # Save to <config>/photosphere_shade/
+                        upload_dir = Path(
+                            self.hass.config.path(DOMAIN)
+                        )
+                        dest = upload_dir / f"upload_{DOMAIN}{suffix}"
+                        await self.hass.async_add_executor_job(
+                            write_upload, dest, file_bytes
+                        )
+                        _LOGGER.info("Saved uploaded photosphere to %s", dest)
+
+                        # Update the photosphere path in options
+                        merged = self._merged()
+                        merged[CONF_PHOTOSPHERE_PATH] = str(dest.relative_to(
+                            Path(self.hass.config.config_dir)
+                        ))
+                        return self._save(merged)
+
+            return self.async_show_form(
+                step_id="upload_photosphere",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required("upload"): selector.FileSelector(
+                            selector.FileSelectorConfig(
+                                accept="image/jpeg,image/png"
+                            )
+                        )
+                    }
+                ),
+                errors=errors,
+                description_placeholders={"max_mb": str(MAX_UPLOAD_BYTES // (1024 * 1024))},
+            )
+
+        return self.async_show_form(
+            step_id="upload_photosphere",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("upload"): selector.FileSelector(
+                        selector.FileSelectorConfig(
+                            accept="image/jpeg,image/png"
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+            description_placeholders={"max_mb": str(MAX_UPLOAD_BYTES // (1024 * 1024))},
         )
 
     async def async_step_photosphere(

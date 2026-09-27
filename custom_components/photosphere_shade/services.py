@@ -17,6 +17,7 @@ from .const import (
     DOMAIN,
     SERVICE_CLEAR_HORIZON,
     SERVICE_MARK_HORIZON,
+    SERVICE_REDETECT_HORIZON,
     SERVICE_SET_HORIZON_CURVE,
 )
 from .viewpoint import (
@@ -56,6 +57,12 @@ _CLEAR_SCHEMA = vol.Schema(
     }
 )
 
+_SIMPLE_ENTRY_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+    }
+)
+
 
 def _entry(hass: HomeAssistant, entry_id: str):
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -82,6 +89,20 @@ async def _patch_horizon(hass: HomeAssistant, entry_id: str, curve: str) -> None
     parse_horizon_curve(curve)
     entry = await async_patch_options(hass, entry_id, {CONF_HORIZON_CURVE: curve})
     _LOGGER.info("Updated horizon curve on %s", entry.title)
+
+
+async def _handle_redetect(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Force-refresh the coordinator to re-project the photosphere."""
+    entry_id = str(call.data[ATTR_CONFIG_ENTRY_ID])
+    entry = _entry(hass, entry_id)
+    stored = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+    coordinator = stored.get("coordinator")
+    if coordinator is not None:
+        coordinator._debug_key = None  # invalidate cached debug image
+        await coordinator.async_request_refresh()
+        _LOGGER.info("Redetect horizon triggered for %s", entry.title)
+    else:
+        raise vol.Invalid(f"No coordinator found for entry {entry_id}")
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
@@ -130,6 +151,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_CLEAR_HORIZON, handle_clear, schema=_CLEAR_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_REDETECT_HORIZON,
+        _handle_redetect,
+        schema=_SIMPLE_ENTRY_SCHEMA,
     )
     hass.data.setdefault(DOMAIN, {})["_services"] = True
 

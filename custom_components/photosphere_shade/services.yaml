@@ -69,3 +69,13 @@ clear_horizon:
           max: 360
           step: 0.1
           unit_of_measurement: "°"
+
+redetect_horizon:
+  name: Redetect horizon
+  description: Trigger a full re-processing of the photosphere to re-project the sun position. Useful after uploading a new photosphere or changing location.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      required: true
+      selector:
+        text:

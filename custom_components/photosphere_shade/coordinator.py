@@ -14,6 +14,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_COVER,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
     CONF_PHOTOSPHERE_PATH,
     DEFAULT_OPTIONS,
     DOMAIN,
@@ -147,8 +149,9 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
         )
 
     async def _async_update_data(self) -> ShadeSnapshot:
-        lat = self.hass.config.latitude
-        lon = self.hass.config.longitude
+        merged = self.merged_options()
+        lat = merged.get(CONF_LATITUDE) or self.hass.config.latitude
+        lon = merged.get(CONF_LONGITUDE) or self.hass.config.longitude
         elevation_m = float(self.hass.config.elevation or 0)
         when = dt_util.utcnow()
         try:

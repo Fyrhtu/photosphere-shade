@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Photosphere Shade",
-        "description": "Name this viewpoint. Solar position uses the Home Assistant home location.",
+        "description": "Name this viewpoint.",
         "data": {
           "name": "Name"
         },
@@ -11,9 +11,23 @@
           "name": "Display name (e.g. Kitchen south window)."
         }
       },
+      "location": {
+        "title": "Site location",
+        "description": "Geographic coordinates for solar calculations. Prefilled from Home Assistant defaults.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "timezone": "Timezone (IANA name)"
+        },
+        "data_description": {
+          "latitude": "Decimal degrees, -90 to 90.",
+          "longitude": "Decimal degrees, -180 to 180.",
+          "timezone": "e.g. America/Denver. Leave blank to use HA system timezone."
+        }
+      },
       "cover": {
         "title": "Venetian cover",
-        "description": "Optional. Link a tilt-capable cover. Leave cover blank for sensors only. Endpoints: closed at one end of 0–100, open at the other (invert if HA 0 is open). Center open: slats close both ways, flat in the middle — typical 0 closed-down, 50 open, 100 closed-up.",
+        "description": "Optional. Link a tilt-capable cover. Leave cover blank for sensors only. Endpoints: closed at one end of 0\u2013100, open at the other (invert if HA 0 is open). Center open: slats close both ways, flat in the middle \u2014 typical 0 closed-down, 50 open, 100 closed-up.",
         "data": {
           "cover": "Cover",
           "tilt_layout": "Slat layout",
@@ -39,7 +53,7 @@
       },
       "viewpoint": {
         "title": "Numeric calibration",
-        "description": "No photosphere yet — hand-entered geometry. 0° is north, 90° east, 180° south, 270° west.",
+        "description": "No photosphere yet \u2014 hand-entered geometry. 0\u00b0 is north, 90\u00b0 east, 180\u00b0 south, 270\u00b0 west.",
         "data": {
           "facade_azimuth": "Facade azimuth",
           "horizon_elevation": "Horizon elevation",
@@ -59,7 +73,11 @@
     "error": {
       "invalid_name": "Enter a non-empty name.",
       "invalid_occlusion": "Use comma-separated ranges like 120-160 or 350-20.",
-      "invalid_horizon_curve": "Use azimuth:elevation samples like 90:25, 110:18."
+      "invalid_horizon_curve": "Use azimuth:elevation samples like 90:25, 110:18.",
+      "invalid_image_format": "Upload a JPEG, PNG, or WebP image.",
+      "no_file": "Select a file to upload.",
+      "file_too_large_15mb": "File is too large. Maximum 15 MB.",
+      "not_equirectangular": "Image is not equirectangular (must have 2:1 aspect ratio, width = 2 \u00d7 height)."
     },
     "abort": {
       "already_configured": "A Photosphere Shade entry with this name already exists."
@@ -86,9 +104,32 @@
         "title": "Photosphere Shade",
         "description": "What do you want to change?",
         "menu_options": {
+          "location": "Site location (latitude / longitude / timezone)",
           "viewpoint": "Numeric calibration (facade / horizon / occlusion)",
           "cover": "Venetian cover and motor mapping",
-          "photosphere": "Skyline images (360 or cardinal photos)"
+          "photosphere": "Skyline images (360 or cardinal photos \u2014 path entry)",
+          "upload_photosphere": "Upload a 360\u00b0 photosphere (JPEG/PNG, equirectangular)"
+        }
+      },
+      "location": {
+        "title": "Site location",
+        "description": "Geographic coordinates for solar calculations.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "timezone": "Timezone (IANA name)"
+        },
+        "data_description": {
+          "latitude": "Decimal degrees, -90 to 90.",
+          "longitude": "Decimal degrees, -180 to 180.",
+          "timezone": "e.g. America/Denver. Leave blank to use system default."
+        }
+      },
+      "upload_photosphere": {
+        "title": "Upload 360\u00b0 photosphere",
+        "description": "Select an equirectangular (2:1 ratio) JPEG or PNG file. Max {max_mb} MB.",
+        "data": {
+          "upload": "Photosphere image"
         }
       },
       "photosphere": {
@@ -145,7 +186,7 @@
       },
       "viewpoint": {
         "title": "Numeric calibration",
-        "description": "Update facade, horizon, north offset, and occlusion. 0° is north.",
+        "description": "Update facade, horizon, north offset, and occlusion. 0\u00b0 is north.",
         "data": {
           "facade_azimuth": "Facade azimuth",
           "horizon_elevation": "Horizon elevation",
@@ -164,7 +205,11 @@
     },
     "error": {
       "invalid_occlusion": "Use comma-separated ranges like 120-160 or 350-20.",
-      "invalid_horizon_curve": "Use azimuth:elevation samples like 90:25, 110:18."
+      "invalid_horizon_curve": "Use azimuth:elevation samples like 90:25, 110:18.",
+      "invalid_image_format": "Upload a JPEG, PNG, or WebP image.",
+      "no_file": "Select a file to upload.",
+      "file_too_large_15mb": "File is too large. Maximum 15 MB.",
+      "not_equirectangular": "Image is not equirectangular (must have 2:1 aspect ratio, width = 2 \u00d7 height)."
     },
     "selector": {
       "tilt_layout": {

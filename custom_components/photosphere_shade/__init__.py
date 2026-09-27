@@ -9,7 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DEFAULT_OPTIONS, DOMAIN
+from .const import (
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
+    CONF_TIMEZONE,
+    DEFAULT_OPTIONS,
+    DOMAIN,
+)
 from .coordinator import PhotosphereShadeCoordinator
 from .frontend import async_setup_frontend
 from .services import async_setup_services
@@ -34,6 +40,18 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             options={**DEFAULT_OPTIONS, **dict(entry.options)},
         )
         _LOGGER.info("Migrated %s to config version 4", entry.title)
+    if entry.version < 5:
+        # Add location keys from HA defaults if not present
+        new_data = {**dict(entry.data)}
+        new_data.setdefault(CONF_LATITUDE, hass.config.latitude or 0.0)
+        new_data.setdefault(CONF_LONGITUDE, hass.config.longitude or 0.0)
+        new_data.setdefault(CONF_TIMEZONE, str(hass.config.time_zone or ""))
+        hass.config_entries.async_update_entry(
+            entry,
+            version=5,
+            data=new_data,
+        )
+        _LOGGER.info("Migrated %s to config version 5 (location)", entry.title)
     return True
 
 
