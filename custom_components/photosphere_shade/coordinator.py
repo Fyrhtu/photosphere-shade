@@ -146,23 +146,38 @@ class PhotosphereShadeCoordinator(DataUpdateCoordinator[ShadeSnapshot]):
             force=force,
         ):
             return
+        state = self.hass.states.get(cover)
+        features = 0
+        if state is not None:
+            try:
+                features = int(state.attributes.get("supported_features") or 0)
+            except (TypeError, ValueError):
+                features = 0
+        # CoverEntityFeature.SET_POSITION = 4, SET_TILT_POSITION = 128
+        can_tilt = bool(features & 128)
+        can_pos = bool(features & 4)
+        # Matter Blind Tilt (features 15): slat is position; tilt calls no-op.
+        position = plan.recommended_position
+        if position is None and can_pos and not can_tilt:
+            position = plan.ha_tilt
         try:
-            await self.hass.services.async_call(
-                "cover",
-                "set_cover_tilt_position",
-                {
-                    "entity_id": cover,
-                    "tilt_position": int(round(plan.ha_tilt)),
-                },
-                blocking=False,
-            )
-            if plan.recommended_position is not None:
+            if can_tilt or not can_pos:
+                await self.hass.services.async_call(
+                    "cover",
+                    "set_cover_tilt_position",
+                    {
+                        "entity_id": cover,
+                        "tilt_position": int(round(plan.ha_tilt)),
+                    },
+                    blocking=False,
+                )
+            if position is not None and can_pos:
                 await self.hass.services.async_call(
                     "cover",
                     "set_cover_position",
                     {
                         "entity_id": cover,
-                        "position": int(round(plan.recommended_position)),
+                        "position": int(round(position)),
                     },
                     blocking=False,
                 )

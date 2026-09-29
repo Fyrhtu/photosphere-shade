@@ -196,6 +196,38 @@ class CenterOpenTests(unittest.TestCase):
         self.assertAlmostEqual(s.tilt_open, 50)
 
 
+class NightClosePlanTests(unittest.TestCase):
+    def test_auto_night_closes(self) -> None:
+        p = _pl.plan_venetian("auto", False, -4.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.recommended_position, 0.0)
+        self.assertEqual(p.reason, "auto_night_close")
+        self.assertTrue(p.writes)
+
+    def test_night_beats_sun_blocked_open(self) -> None:
+        p = _pl.plan_venetian("auto", True, -1.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "auto_night_close")
+
+    def test_daytime_blocked_still_opens(self) -> None:
+        p = _pl.plan_venetian("auto", True, 10.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 100.0)
+        self.assertEqual(p.reason, "sun_blocked_open")
+
+    def test_theater_still_wins_at_night(self) -> None:
+        p = _pl.plan_venetian(
+            "auto", False, -4.0, _S, sun_blocked=True, theater=True
+        )
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertEqual(p.reason, "override_theater")
+
+    def test_manual_night_recommends_close_no_write(self) -> None:
+        p = _pl.plan_venetian("manual", False, -4.0, _S, sun_blocked=True)
+        self.assertEqual(p.recommended_tilt, 0.0)
+        self.assertFalse(p.writes)
+        self.assertEqual(p.reason, "manual_would_night_close")
+
+
 class SunBlockedPlanTests(unittest.TestCase):
     def test_blocked_overrides_glare_cut(self) -> None:
         # Sub-roofline sun in front still trips glare_risk, but the beam cannot

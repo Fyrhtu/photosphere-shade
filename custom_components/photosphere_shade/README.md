@@ -2,7 +2,7 @@
 
 Home Assistant custom component domain for Photosphere Shade.
 
-## Current (0.0.10)
+## Current (0.0.11)
 
 - Config flow: name + numeric viewpoint + optional venetian cover + photosphere path
 - Platforms: `sensor`, `binary_sensor`, `select`, `image`

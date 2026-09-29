@@ -59,11 +59,18 @@ with the pure `next_override_state` helper). Precedence (highest wins):
 
 1. `theater`   → full close (reason `override_theater`)
 2. `privacy`   → clamp to ≤20% open (reason `override_privacy`)
-3. `sun_blocked` → wide open (reason `sun_blocked_open`)
-4. normal mode logic (closed / open / auto glare-cut)
+3. night (sun elevation < 0) → full close (reason `auto_night_close`)
+4. `sun_blocked` → wide open (reason `sun_blocked_open`) — **daytime only**
+5. normal mode logic (closed / open / auto glare-cut)
 
-Explicit user overrides (1–2) win over Item-1's blocked→open; both off
-restores the sun/time planner. `manual` mode still never writes.
+Explicit user overrides (1–2) win over night close and Item-1's blocked→open.
+Night close beats `sun_blocked`: after sunset the sun is "behind the house"
+so D21 would otherwise force the slats open. `manual` mode still never writes.
+
+Matter Blind Tilt (and any position-only cover: `supported_features` has
+`SET_POSITION` but not `SET_TILT_POSITION`) is commanded with
+`cover.set_cover_position` using `ha_tilt`. Tilt-only BLE covers keep
+`set_cover_tilt_position`.
 
 ### D21: Roofline / sun-blocked closed→open
 

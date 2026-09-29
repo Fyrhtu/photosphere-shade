@@ -218,13 +218,18 @@ def plan_venetian(
     1. ``theater``  — full close (semantic 0), reason ``override_theater``.
     2. ``privacy``  — clamp semantic open to at most ``PRIVACY_MAX_OPEN`` (%),
        reason ``override_privacy``.
-    3. ``sun_blocked`` — the direct beam cannot reach the glass (roofline cut or
-       sun behind the house): force wide open, reason ``sun_blocked_open``.
-    4. normal mode logic (closed / open / auto glare-cut).
+    3. night (sun elevation < 0) — full close, reason ``auto_night_close``.
+       Beats ``sun_blocked`` so after-sunset "behind the house" does not
+       force the slats open.
+    4. ``sun_blocked`` — the direct beam cannot reach the glass (roofline cut or
+       sun behind the house *while the sun is up*): force wide open,
+       reason ``sun_blocked_open``.
+    5. normal mode logic (closed / open / auto glare-cut).
     """
     writes = mode != MODE_MANUAL
     position: float | None = None
     side = resolve_block_side(settings, elevation)
+    night = elevation < 0.0
 
     if mode == MODE_CLOSED:
         tilt = 0.0
@@ -235,7 +240,10 @@ def plan_venetian(
         position = 100.0 if settings.raise_when_open else None
         reason = "mode_open"
     elif mode == MODE_MANUAL:
-        if sun_blocked:
+        if night:
+            tilt = 0.0
+            reason = "manual_would_night_close"
+        elif sun_blocked:
             tilt = 100.0
             reason = "manual_would_open"
         elif glare_risk:
@@ -247,16 +255,22 @@ def plan_venetian(
         position = settings.auto_position
     else:
         # auto (unknown mode treated as auto)
-        if sun_blocked:
+        if night:
+            tilt = 0.0
+            position = 0.0 if settings.drop_when_closed else None
+            reason = "auto_night_close"
+        elif sun_blocked:
             tilt = 100.0
             reason = "sun_blocked_open"
+            position = settings.auto_position
         elif glare_risk:
             tilt = auto_cut_tilt(elevation, settings)
             reason = "auto_cut_beam"
+            position = settings.auto_position
         else:
             tilt = 100.0
             reason = "auto_open_view"
-        position = settings.auto_position
+            position = settings.auto_position
         if mode != MODE_AUTO:
             reason = f"auto_fallback_{mode}"
 
